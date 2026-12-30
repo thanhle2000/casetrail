@@ -1,0 +1,75 @@
+# Kế hoạch The Investigator
+
+Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng tính năng ở `docs/specs/`.
+
+## 1. Sản phẩm
+
+**Người dùng:** trưởng nhóm Customer Success vừa nhận khiếu nại và phải trả lời khách trong ngày.
+**Việc duy nhất:** chọn một ticket chưa đóng → app tìm lịch sử liên quan → nguyên nhân có dẫn chứng và bản nháp trả lời.
+**Hạn nộp:** 23:59 ngày 06/01/2027 (giờ TP.HCM). Cần link app mở được không cần đăng nhập và repo GitHub công khai. Nộp một lần.
+
+## 2. Câu chuyện
+
+| Mã | Câu chuyện | Trạng thái | Spec |
+|---|---|---|---|
+| US-01 | Là CS, tôi muốn chọn một ticket khách đang khiếu nại và thấy điều gì đã xảy ra, vì sao, kèm câu gốc | Đang làm | [dieu-tra](specs/dieu-tra.md) |
+| US-02 | Là CS, tôi muốn thấy đã hứa gì với khách và lời hứa nào bị trễ hay bỏ quên | Đang làm | [dieu-tra](specs/dieu-tra.md) |
+| US-03 | Là CS, tôi muốn có bản nháp trả lời khách dựa trên bằng chứng để sửa và sao chép | Đang làm | [dieu-tra](specs/dieu-tra.md) |
+| US-04 | Là CS, tôi muốn nối các nền tảng tôi đang dùng, chỉ cho quyền đọc và ngắt được bất cứ lúc nào | Đang làm | [dieu-tra](specs/dieu-tra.md) |
+| US-05 | Là người chấm, tôi muốn mở link là xem được ngay một vụ mẫu trên dữ liệu của công ty demo | Đang làm | [dieu-tra](specs/dieu-tra.md) |
+
+## 3. Quyết định
+
+| Ngày | Quyết định | Lý do |
+|---|---|---|
+| 28/12/2026 | Màu theo `ai-workspace`, bỏ mascot | Chủ dự án yêu cầu |
+| 28/12/2026 | Làm theo SLC, nối dữ liệu thật từ nền tảng CS hay dùng | Chủ dự án yêu cầu |
+| 28/12/2026 | Theo nguyên tắc xây dựng app của `ai-office` (đã rút gọn trong `CLAUDE.md`) | Chủ dự án yêu cầu |
+| 28/12/2026 | Toàn bộ chữ trên giao diện, dữ liệu mẫu, bản nháp trả lời và README bằng **tiếng Anh**; tài liệu nội bộ trong `docs/` giữ tiếng Việt | Đề bài và cổng nộp bằng tiếng Anh; chủ dự án chọn |
+| 30/12/2026 | Trả lời khách ngay trong app qua nút "Reply"; chỉ người dùng bấm Send mới gửi (trước đó: chỉ soạn nháp) | Chủ dự án chọn, giống Zendesk |
+| 28/12/2026 | Nối **Zendesk, Gmail, Slack, Jira qua Composio**; dùng tài khoản demo riêng, không dùng tài khoản thật | Đủ ticket, email, chat và nguyên nhân kỹ thuật; không phải tự đăng ký app OAuth với từng nền tảng; chủ dự án chọn |
+| 28/12/2026 | Kết quả điều tra **lưu ở cơ sở dữ liệu**, gắn với phiên của người xem, tự xóa khi hết hạn | Chủ dự án chọn (thay đề xuất chỉ lưu trong trình duyệt) |
+| 28/12/2026 | AI qua **OpenRouter, chỉ nơi không lưu và không huấn luyện bằng dữ liệu**. Claude chấm điểm các model trên vụ mẫu, **chủ dự án chọn model** | Dữ liệu là email, ticket, chat của khách; chủ dự án chọn |
+| 28/12/2026 | Thiết kế **toàn bộ giao diện bấm thử được trước**, dùng dữ liệu mẫu, rồi mới làm tính năng | Chủ dự án yêu cầu |
+| 29/12/2026 | Cột ticket **đa nền tảng**: Zendesk, Intercom, HubSpot, có chọn nền tảng và bộ lọc | Đội CS nhận ticket ở nhiều hệ thống; chủ dự án yêu cầu |
+| 29/12/2026 | Danh sách lấy **mọi ticket chưa đóng**, không dựa vào tag `escalated` | Nhiều đội không gắn tag nên sẽ bỏ sót; chủ dự án yêu cầu |
+| 29/12/2026 | Ticket đến từ **email (Gmail, Outlook)**, mỗi chuỗi email của khách là một ticket; Zendesk, Intercom, HubSpot, Slack, Jira là nguồn điều tra (thay hai dòng về Zendesk làm nơi nhận ticket) | Chủ dự án yêu cầu |
+| 29/12/2026 | Ticket email đóng bằng **nút bấm**, mở lại được; chỉ ghi trong app, không sửa hộp thư | Chủ dự án chọn |
+| 30/12/2026 | Làm thật **Gmail, Zendesk, Slack, Jira**; gỡ Outlook, Intercom, HubSpot, còn giờ ngày 04/01 mới thêm | Kịp hạn; chủ dự án duyệt |
+| 30/12/2026 | **Không gửi thư** (thay quyết định trả lời trong app cùng ngày): sửa, sao chép, mở chuỗi thư trong Gmail | Không phải xin quyền gửi, app công khai không bị lợi dụng; chủ dự án duyệt |
+| 30/12/2026 | Người chấm **không phải nối gì**: tài khoản demo nối sẵn ở máy chủ, có bản lưu | Mở link là xem được; chủ dự án duyệt |
+
+## 4. Đang làm
+
+- US-01 đến US-05: chủ dự án duyệt kế hoạch 30/12/2026, đang làm việc ngày 30/12. Đề xuất nằm trong [dieu-tra](specs/dieu-tra.md).
+- **Giao diện bấm thử** (29/12/2026): xong bản đầu, đã thu còn bốn nguồn và bỏ gửi thư (30/12/2026). Hai khu vực: Cases (danh sách và vụ đang mở) và Sources. Chưa nối nguồn, AI hay cơ sở dữ liệu; mọi thay đổi nằm trong bộ nhớ trình duyệt (`components/preview-store.tsx`), tải lại trang là về như đầu. Đã bỏ nút Preview (30/12/2026); mã cho màn trống, đang tải, lỗi và hết lượt vẫn còn, chờ nối với tình huống thật.
+
+### Kế hoạch dev (30/12/2026) — ĐÃ DUYỆT
+
+Mốc: nộp trong ngày 06/01, không để tới tối. Rủi ro lớn làm trước.
+
+| Ngày | Việc | Xong khi | Cần chủ dự án |
+|---|---|---|---|
+| 30/12 | Commit đầu, repo GitHub công khai, deploy Vercel bản giao diện. Nối thử Gmail, Slack, Zendesk, Jira và đọc một bản ghi mỗi nguồn | Có link công khai; biết nguồn nào đọc được với quyền hiện tại | Bốn tài khoản demo, bấm cấp quyền |
+| 31/12 | Bộ dữ liệu công ty demo có đáp án (ticket, email, chat, issue hư cấu), đưa lên bốn nguồn | 4 vụ: đủ bằng chứng, thiếu một nguồn, không kết luận được, chưa điều tra | Đăng dữ liệu (Composio chỉ có quyền đọc nên không đăng qua app được) |
+| 01/01 | Phiên, bảng Supabase có RLS, nối và ngắt nguồn thật, danh sách ticket và chuỗi email từ Gmail | AC-3 phần kết nối, AC-6 phần hai phiên | Dự án Supabase |
+| 02/01 | Tìm liên quan ở các nguồn, tiến độ theo nguồn, bản lưu khi nguồn hỏng | AC-5 | |
+| 03/01 | Điều tra bằng AI, kiểm câu trích, trần lượt, lưu kết quả; chấm điểm model | AC-1, AC-2; bảng điểm | Khóa OpenRouter, chọn model |
+| 04/01 | Xóa và tự hết hạn, khung chat (nếu kịp) | AC-6 | |
+| 05/01 | Thử email cài lệnh, điện thoại, bàn phím, mở link ẩn danh, README. Khóa tính năng | AC-4; lint, build, tsc sạch | Quay video 2–3 phút (không bắt buộc) |
+| 06/01 | Dự phòng và nộp | Đã nộp | Bấm nộp, số điện thoại |
+
+**Phạm vi đã thu gọn (duyệt 30/12/2026):**
+- Làm thật Gmail, Zendesk, Slack, Jira. Gỡ Outlook, Intercom, HubSpot khỏi giao diện; còn giờ ngày 04/01 mới thêm.
+- Không gửi thư thật: sửa, sao chép bản nháp; mở chuỗi thư trong Gmail khi đã nối thật.
+- Chat là việc cắt đầu tiên nếu trễ, cắt thì gỡ cả khung.
+- Người xem mới thấy công ty demo, không cần nối gì (tài khoản demo nối sẵn ở máy chủ, có bản lưu).
+
+**Rủi ro cần xử lý sớm:**
+- **Thư demo trong Gmail.** Khách hư cấu dùng tên miền `.example` nên không gửi thư thật vào được. Đề xuất: một script chạy một lần chèn thư vào hộp demo bằng quyền ghi tạm (cấu hình Composio riêng), xong thì thu hồi. Chưa thử; thử ngay 30–31/12.
+- **Dữ liệu Zendesk, Slack, Jira.** Claude soạn sẵn nội dung và tệp nhập; phần đăng làm cùng chủ dự án qua Chrome để không mất cả ngày gõ tay.
+- **Tài khoản dùng thử hết hạn.** Người chấm có thể mở sau hạn nộp nhiều ngày; bản dùng thử của Zendesk có hạn ngắn. Vụ mẫu và bản lưu phải chạy được khi mọi nguồn đã tắt.
+
+## 5. Để sau
+
+Freshdesk, Salesforce, Teams, Linear; tài khoản và làm việc nhóm; tự theo dõi ticket mới.
