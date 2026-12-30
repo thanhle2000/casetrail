@@ -35,7 +35,7 @@ Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng t�
 | 29/12/2026 | Danh sách lấy **mọi ticket chưa đóng**, không dựa vào tag `escalated` | Nhiều đội không gắn tag nên sẽ bỏ sót; chủ dự án yêu cầu |
 | 29/12/2026 | Ticket đến từ **email (Gmail, Outlook)**, mỗi chuỗi email của khách là một ticket; Zendesk, Intercom, HubSpot, Slack, Jira là nguồn điều tra (thay hai dòng về Zendesk làm nơi nhận ticket) | Chủ dự án yêu cầu |
 | 29/12/2026 | Ticket email đóng bằng **nút bấm**, mở lại được; chỉ ghi trong app, không sửa hộp thư | Chủ dự án chọn |
-| 31/12/2026 | Tên app là **Casetrail**, logo hồ sơ vụ việc (trước: The Investigator); tên repo và địa chỉ Vercel giữ nguyên | Chủ dự án chọn |
+| 31/12/2026 | Tên app là **Casetrail**, logo hồ sơ vụ việc (trước: The Investigator); tên repo giữ nguyên, địa chỉ live là https://casetrail.vercel.app; app Google OAuth đã chuyển In production (chưa xác minh, tối đa 100 người) | Chủ dự án chọn |
 | 31/12/2026 | Màn ticket **bỏ dữ liệu mẫu, đọc Gmail thật**; phần điều tra hiện lại khi làm được thật | Chủ dự án yêu cầu |
 | 31/12/2026 | Trang Sources **bỏ tài khoản mẫu, nối thật** qua Composio; xóa dữ liệu chỉ ở menu avatar | Chủ dự án yêu cầu |
 | 30/12/2026 | Đổi **Zendesk sang HubSpot** làm nguồn ticket cũ (thay chữ Zendesk ở các dòng trước) | Zendesk khó dùng, tài khoản demo bị khóa; HubSpot miễn phí lâu dài và nhập được ngày cũ; chủ dự án chọn |
