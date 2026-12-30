@@ -41,7 +41,7 @@ Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng t�
 
 ## 4. Đang làm
 
-- US-01 đến US-05: chủ dự án duyệt kế hoạch 30/12/2026, đang làm việc ngày 30/12. Đề xuất nằm trong [dieu-tra](specs/dieu-tra.md).
+- US-01 đến US-05: chủ dự án duyệt kế hoạch 30/12/2026, đang làm việc ngày 30/12: đã có repo công khai và bản giao diện tại https://the-investigator-three.vercel.app (tự deploy khi push `main`); còn nối thử bốn nguồn. Đề xuất nằm trong [dieu-tra](specs/dieu-tra.md).
 - **Giao diện bấm thử** (29/12/2026): xong bản đầu, đã thu còn bốn nguồn và bỏ gửi thư (30/12/2026). Hai khu vực: Cases (danh sách và vụ đang mở) và Sources. Chưa nối nguồn, AI hay cơ sở dữ liệu; mọi thay đổi nằm trong bộ nhớ trình duyệt (`components/preview-store.tsx`), tải lại trang là về như đầu. Đã bỏ nút Preview (30/12/2026); mã cho màn trống, đang tải, lỗi và hết lượt vẫn còn, chờ nối với tình huống thật.
 
 ### Kế hoạch dev (30/12/2026) — ĐÃ DUYỆT
