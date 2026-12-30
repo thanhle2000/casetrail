@@ -40,6 +40,7 @@ export function ConnectDialog({ id, onClose }: { id: SourceId; onClose: () => vo
             <dt className="text-neutral-600">Never does</dt><dd>Send, edit or delete</dd>
             <dt className="text-neutral-600">Passes through</dt><dd>Composio, then an AI provider that doesn&apos;t store it</dd>
           </dl>
+          <p className="rounded-lg bg-[#fdf0dc] px-3 py-2 text-[13px] text-[#6b3a00]">This app has one shared account. Until you disconnect, anyone who opens this link can see what you connect. Use a test account.</p>
           {err && <p role="alert" className="text-[13px] text-[#b42318]">{err}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>

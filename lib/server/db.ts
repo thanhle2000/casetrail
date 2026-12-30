@@ -1,0 +1,42 @@
+import "server-only";
+import { USER_ID } from "./session";
+
+/* Supabase qua REST bằng khóa bí mật, chỉ ở máy chủ. Mọi lệnh tự lọc theo tài khoản. */
+async function rest(path: string, init: RequestInit = {}) {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error("database is not configured");
+  const res = await fetch(`${url}/rest/v1/${path}`, {
+    ...init,
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+    headers: { apikey: key, "content-type": "application/json", ...init.headers },
+  });
+  if (!res.ok) throw new Error(`database answered ${res.status}`);
+  return res;
+}
+
+const account = () => `account_id=eq.${encodeURIComponent(USER_ID)}`;
+
+export async function closedIds(mailbox: string): Promise<string[]> {
+  const res = await rest(`closed_tickets?select=thread_id&${account()}&mailbox=eq.${encodeURIComponent(mailbox)}&expires_at=gt.${new Date().toISOString()}`);
+  return ((await res.json()) as { thread_id: string }[]).map((r) => r.thread_id);
+}
+
+export async function closeTicket(mailbox: string, thread: string) {
+  const now = Date.now();
+  await rest("closed_tickets", {
+    method: "POST",
+    headers: { prefer: "resolution=merge-duplicates" },
+    body: JSON.stringify({ account_id: USER_ID, mailbox, thread_id: thread, closed_at: new Date(now).toISOString(), expires_at: new Date(now + 7 * 86400000).toISOString() }),
+  });
+}
+
+export async function reopenTicket(mailbox: string, thread: string) {
+  await rest(`closed_tickets?${account()}&mailbox=eq.${encodeURIComponent(mailbox)}&thread_id=eq.${encodeURIComponent(thread)}`, { method: "DELETE" });
+}
+
+/** Xóa mọi thứ app đã lưu cho tài khoản này. */
+export async function deleteStored() {
+  await rest(`closed_tickets?${account()}`, { method: "DELETE" });
+  await rest(`investigations?${account()}`, { method: "DELETE" });
+}

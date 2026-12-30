@@ -1,14 +1,16 @@
 import "server-only";
+import { connection } from "next/server";
 import { SOURCE_IDS } from "@/lib/sample/types";
 import type { Connection, Connections } from "@/lib/sources";
 import { accounts } from "./composio";
-import { sessionId } from "./session";
+import { USER_ID } from "./session";
 
-/** Trạng thái bốn nguồn của phiên hiện tại. Người chưa có phiên thì chưa nối gì, không cần hỏi Composio. */
+/** Trạng thái bốn nguồn của tài khoản chung. */
 export async function connections(): Promise<Connections> {
   try {
-    const id = await sessionId();
-    const list = id ? await accounts(id) : [];
+    // Đọc lại mỗi lần mở trang, không dựng sẵn lúc build.
+    await connection();
+    const list = await accounts(USER_ID);
     return Object.fromEntries(SOURCE_IDS.map((s) => {
       const mine = list.filter((a) => a.source === s);
       const active = mine.find((a) => a.status === "ACTIVE");

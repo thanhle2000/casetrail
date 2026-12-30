@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { loadTickets } from "@/app/(app)/ticket-actions";
+import { loadTickets, setTicketClosed } from "@/app/(app)/ticket-actions";
 import { notify } from "@/components/ui/toast";
 import type { Ticket, TicketPage } from "@/lib/tickets";
 
@@ -11,6 +11,11 @@ type Store = {
   mailbox: string | null;
   tickets: Ticket[];
   more: boolean;
+  /** Mã ticket đã đóng; `null` là chưa đọc được */
+  closed: string[] | null;
+  /** Mã ticket đang lưu đóng hoặc mở lại */
+  saving: string | null;
+  setClosed: (id: string, closed: boolean) => void;
   loadingMore: boolean;
   reload: () => void;
   loadMore: () => void;
@@ -26,6 +31,7 @@ const newestFirst = (list: Ticket[]) => [...new Map(list.map((t) => [t.id, t])).
 export function TicketsProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<State>({ state: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
   const first = useCallback(() => { fetchPage().then((r) => setData(r.state === "ready" ? { ...r, tickets: newestFirst(r.tickets) } : r)); }, []);
   useEffect(first, [first]);
 
@@ -38,12 +44,24 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     setData({ ...r, tickets: newestFirst([...data.tickets, ...r.tickets]) });
   };
 
+  const setClosed = async (id: string, closed: boolean) => {
+    if (saving) return;
+    setSaving(id);
+    const ok = await setTicketClosed(id, closed).catch(() => false);
+    setSaving(null);
+    if (!ok) return void notify.error(closed ? "The ticket wasn't closed" : "The ticket wasn't reopened", "The change couldn't be saved. Try again in a moment.");
+    setData((d) => d.state === "ready" ? { ...d, closed: closed ? [...(d.closed ?? []), id] : (d.closed ?? []).filter((x) => x !== id) } : d);
+  };
+
   return (
     <Ctx.Provider value={{
       state: data.state,
       mailbox: data.state === "ready" ? data.mailbox : null,
       tickets: data.state === "ready" ? data.tickets : [],
       more: data.state === "ready" && !!data.next,
+      closed: data.state === "ready" ? data.closed : [],
+      saving,
+      setClosed,
       loadingMore,
       reload: () => { setData({ state: "loading" }); first(); },
       loadMore,

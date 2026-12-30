@@ -2,9 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Loader2 } from "@/components/icons";
-import { clock, shortDate } from "@/components/tickets-store";
+import { clock, shortDate, useTickets } from "@/components/tickets-store";
+import { notify } from "@/components/ui/toast";
+import { Sheet, SheetTitle } from "@/components/ui/sheet";
+import { TicketChat } from "./ticket-chat";
+import { TicketMenu } from "./ticket-actions-menu";
+import { notReady } from "./not-ready";
 import { loadThread } from "@/app/(app)/ticket-actions";
 import type { Thread } from "@/lib/tickets";
 
@@ -12,6 +17,9 @@ import type { Thread } from "@/lib/tickets";
 export function TicketView({ id, main }: { id: string; main: boolean }) {
   const [thread, setThread] = useState<Thread | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const { closed, saving, setClosed } = useTickets();
+  const isClosed = !!closed?.includes(id);
+  const [chatOpen, setChatOpen] = useState(false);
   useEffect(() => {
     let alive = true;
     loadThread(id).then((t) => alive && setThread(t), () => alive && setThread({ state: "error" }));
@@ -34,14 +42,25 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
     );
   }
   return (
+    <>
     <div className="min-w-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-[880px] px-4 pt-5 pb-10 sm:px-7">
         {main && <Link href="/" className="mb-3 inline-block text-[13px] font-medium text-[#0b68cb] lg:hidden">Back to all cases</Link>}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e3eaf2] pb-5">
-          <Title className="min-w-0 flex-1 text-[18px] font-semibold break-words text-[#0f1d3a]">{thread.subject}</Title>
-          <a href={`https://mail.google.com/mail/u/0/#all/${id}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", className: "bg-white" })}>Open in Gmail</a>
-        </div>
-        <ol aria-label="Emails in this ticket" className="flex flex-col gap-6 pt-5">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <Title className="text-[18px] leading-snug font-semibold break-words text-[#0f1d3a]">{thread.subject}</Title>
+            {isClosed && <span className="mt-1 inline-block rounded-md bg-[#edf0f4] px-1.5 py-0.5 text-[12px] font-medium text-neutral-700">Closed</span>}
+          </div>
+          {/* Một nút chính theo trạng thái; phần còn lại nằm trong menu ba chấm. */}
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            <Button onClick={() => notReady("Investigate")}>Investigate</Button>
+            <TicketMenu closed={isClosed} saving={!!saving} onAsk={() => setChatOpen(true)} onToggle={closed ? () => {
+              setClosed(id, !isClosed);
+              if (!isClosed && !main) notify.success("Ticket closed", "Find it under Filters, Closed. Nothing changes in your mailbox.");
+            } : undefined} />
+          </div>
+        </header>
+        <ol aria-label="Emails in this ticket" className="mt-5 flex flex-col gap-6 border-t border-[#e3eaf2] pt-5 text-[14px]">
           {thread.mails.map((m) => (
             <li key={m.id} className="flex gap-3">
               <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e8f3ff] text-[13px] font-semibold text-[#0b68cb]">{m.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
@@ -55,5 +74,11 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
         </ol>
       </div>
     </div>
+      <aside aria-label="Assistant" className="hidden w-[340px] shrink-0 border-l border-[#dbe4ee] bg-[#f8fafd] xl:block"><TicketChat /></aside>
+      <Sheet open={chatOpen} onOpenChange={setChatOpen} className="bg-[#f8fafd] text-[14px]">
+        <SheetTitle className="sr-only">Assistant</SheetTitle>
+        <TicketChat />
+      </Sheet>
+    </>
   );
 }

@@ -1,9 +1,10 @@
 import "server-only";
 import type { Mail, Ticket, Thread, TicketPage, Unavailable } from "@/lib/tickets";
 import { ReadError, accounts, read } from "./composio";
-import { sessionId } from "./session";
+import { USER_ID } from "./session";
+import { closedIds, closeTicket, reopenTicket } from "./db";
 
-/* Đọc hộp thư của phiên hiện tại. Không lưu lại gì; nội dung thư là dữ liệu không tin cậy, chỉ trả về dạng chữ thường. */
+/* Đọc hộp thư của tài khoản chung. Không lưu lại gì; nội dung thư là dữ liệu không tin cậy, chỉ trả về dạng chữ thường. */
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const PAGE = 8;
 const QUERY = "in:inbox -category:promotions -category:social -category:updates -category:forums -from:noreply -from:no-reply";
@@ -12,7 +13,7 @@ const PUBLIC = ["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "ya
 const MAX_BODY = 20_000;
 
 type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] };
-type Message = { id: string; internalDate: string; payload?: Part };
+type Message = { snippet?: string; id: string; internalDate: string; payload?: Part };
 
 const header = (m: Message, name: string) => m.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? "";
 const person = (v: string) => {
@@ -24,12 +25,10 @@ const subject = (m: Message) => header(m, "subject").slice(0, 300) || "(no subje
 const at = (m: Message) => new Date(Number(m.internalDate)).toISOString();
 
 async function mailbox() {
-  const user = await sessionId();
-  if (!user) return { state: "off" as const };
-  const mine = (await accounts(user)).filter((a) => a.source === "gmail");
+  const mine = (await accounts(USER_ID)).filter((a) => a.source === "gmail");
   const active = mine.find((a) => a.status === "ACTIVE");
   if (!active) return { state: mine.some((a) => a.status === "EXPIRED") ? ("expired" as const) : ("off" as const) };
-  return { state: "ready" as const, get: <T,>(path: string) => read<T>(user, active.id, API + path) };
+  return { state: "ready" as const, get: <T,>(path: string) => read<T>(USER_ID, active.id, API + path) };
 }
 
 const failed = (where: string, e: unknown): Unavailable => {
@@ -54,13 +53,35 @@ export async function ticketPage(page?: string): Promise<TicketPage> {
       const from = person(header(first, "from"));
       // Thư công ty tự gửi đi và bản tin không phải ticket.
       if (ours(from.email) || header(first, "list-unsubscribe") || /no-?reply/.test(from.email)) return [];
-      return [{ id, contact: from.name, email: from.email, subject: subject(first), opened: at(first) }];
+      return [{ id, contact: from.name, email: from.email, subject: subject(first), preview: unescape(first.snippet ?? "").slice(0, 300), opened: at(first) }];
     });
-    return { state: "ready", mailbox: own, tickets, next: list.nextPageToken ?? null };
+    const closed = await closedIds(own).catch((e) => {
+      console.error("tickets: closed list failed:", e instanceof Error ? e.message : "unknown");
+      return null;
+    });
+    return { state: "ready", mailbox: own, tickets, next: list.nextPageToken ?? null, closed };
   } catch (e) {
     return failed("list", e);
   }
 }
+
+/** Đóng hoặc mở lại một ticket. Địa chỉ hộp thư lấy từ Gmail, không nhận từ trình duyệt. */
+export async function markClosed(id: string, closed: boolean) {
+  if (!/^[0-9a-f]{10,32}$/i.test(id)) return false;
+  try {
+    const box = await mailbox();
+    if (box.state !== "ready") return false;
+    const own = (await box.get<{ emailAddress: string }>("/profile")).emailAddress.toLowerCase();
+    await (closed ? closeTicket : reopenTicket)(own, id);
+    return true;
+  } catch (e) {
+    failed("close", e);
+    return false;
+  }
+}
+
+/** Đổi mã HTML trong đoạn trích của Gmail về chữ thường. `&amp;` đổi sau cùng. */
+const unescape = (s: string) => s.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
 /** Chữ của một thư: ưu tiên phần text/plain, không có thì bỏ thẻ khỏi HTML. */
 function text(part: Part): string {
@@ -70,8 +91,7 @@ function text(part: Part): string {
   if (plain) return decode(plain).trim().slice(0, MAX_BODY);
   const html = find(part, "text/html");
   if (!html) return "";
-  return decode(html).replace(/<(style|script)[\s\S]*?<\/\1>/gi, "").replace(/<(br|\/p|\/div|\/li)[^>]*>/gi, "\n").replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+  return unescape(decode(html).replace(/<(style|script)[\s\S]*?<\/\1>/gi, "").replace(/<(br|\/p|\/div|\/li)[^>]*>/gi, "\n").replace(/<[^>]+>/g, ""))
     .replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_BODY);
 }
 

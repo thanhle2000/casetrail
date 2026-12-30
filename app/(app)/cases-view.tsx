@@ -7,8 +7,8 @@ import { useTickets } from "@/components/tickets-store";
 
 /** Danh sách ticket và chuỗi email đang mở. Trên điện thoại mỗi lúc chỉ hiện một phần. */
 export function CasesView({ id }: { id?: string }) {
-  const { state, tickets } = useTickets();
-  const open = id ?? tickets[0]?.id;
+  const { state, tickets, closed } = useTickets();
+  const open = id ?? tickets.find((t) => !closed?.includes(t.id))?.id;
 
   return (
     <>
@@ -18,7 +18,7 @@ export function CasesView({ id }: { id?: string }) {
           <div className="m-auto max-w-[340px] p-6 text-center">
             <Inbox className="mx-auto size-6 text-neutral-400" />
             <h2 className="mt-3 text-[16px] font-semibold text-[#0f1d3a]">{state === "loading" ? "Loading your tickets" : "No ticket to show"}</h2>
-            <p className="mt-1 text-[13px] text-neutral-600">{state === "loading" ? "The newest ticket opens here." : "Every customer email in your mailbox shows up as a ticket."}</p>
+            <p className="mt-1 text-[13px] text-neutral-600">{state === "loading" ? "The newest ticket opens here." : tickets.length ? "Every loaded ticket is closed." : "Every customer email in your mailbox shows up as a ticket."}</p>
           </div>
         )}
       </section>

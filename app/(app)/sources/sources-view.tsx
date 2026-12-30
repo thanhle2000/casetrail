@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -8,8 +8,7 @@ import { notify } from "@/components/ui/toast";
 import { Loader2 } from "@/components/icons";
 import { SourceIcon } from "@/components/source-icon";
 import { ConnectDialog, READS } from "@/components/connect-dialog";
-import { useTickets } from "@/components/tickets-store";
-import { day } from "@/lib/sample/format";
+import { shortDate, useTickets } from "@/components/tickets-store";
 import { EVIDENCE, PLATFORMS, SOURCES, type SourceId } from "@/lib/sample/types";
 import type { Connections } from "@/lib/sources";
 import { disconnect } from "./actions";
@@ -26,6 +25,8 @@ export function SourcesView({ connections, returned }: { connections: Connection
   const [connecting, setConnecting] = useState<SourceId | null>(null);
   const [disconnecting, setDisconnecting] = useState<SourceId | null>(null);
   const [busy, setBusy] = useState(false);
+  // Ngày theo múi giờ người xem; máy chủ chạy giờ UTC nên chỉ hiện ở trình duyệt.
+  const inBrowser = useSyncExternalStore(() => () => {}, () => true, () => false);
 
   // Vừa quay về từ trang cấp quyền: báo kết quả một lần rồi bỏ tham số khỏi địa chỉ.
   useEffect(() => {
@@ -73,7 +74,7 @@ export function SourcesView({ connections, returned }: { connections: Connection
                   <p className="mt-2">{READS[id].why}</p>
                   {/* mt-auto: các thẻ cùng hàng có nút thẳng nhau dù mô tả dài ngắn khác nhau */}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-                    <p className="flex items-center gap-2 text-[13px] font-medium"><span aria-hidden className={`size-2 rounded-full ${STATE[c.state].dot}`} />{STATE[c.state].label}{c.state === "connected" && <span className="font-normal text-neutral-600">since {day(c.since.slice(0, 16))}</span>}</p>
+                    <p className="flex items-center gap-2 text-[13px] font-medium"><span aria-hidden className={`size-2 rounded-full ${STATE[c.state].dot}`} />{STATE[c.state].label}{c.state === "connected" && inBrowser && <span className="font-normal text-neutral-600">since {shortDate(c.since)}</span>}</p>
                     <div className="flex gap-2">
                       {c.state !== "connected" && <Button size="sm" onClick={() => setConnecting(id)} aria-label={`${c.state === "expired" ? "Sign in again to" : "Connect"} ${SOURCES[id].name}`}>{c.state === "expired" ? "Sign in again" : "Connect"}</Button>}
                       {c.state !== "off" && <Button size="sm" variant="ghost" onClick={() => setDisconnecting(id)} aria-label={`Disconnect ${SOURCES[id].name}`}>Disconnect</Button>}
@@ -91,7 +92,7 @@ export function SourcesView({ connections, returned }: { connections: Connection
       <Dialog open={!!disconnecting} onOpenChange={(o) => !o && !busy && setDisconnecting(null)}>
         <DialogContent className="bg-white sm:max-w-[420px]" showCloseButton={!busy}>
           <DialogTitle>Disconnect {disconnecting && SOURCES[disconnecting].name}?</DialogTitle>
-          <DialogDescription>The app&apos;s access is removed. Nothing in your account is changed.</DialogDescription>
+          <DialogDescription>The app&apos;s access is removed for everyone who uses this app. Nothing in the account itself is changed.</DialogDescription>
           <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setDisconnecting(null)}>Stay connected</Button><Button variant="destructive" disabled={busy} onClick={confirm}>{busy && <Loader2 className="animate-spin motion-reduce:animate-none" />}{busy ? "Disconnecting" : "Disconnect"}</Button></div>
         </DialogContent>
       </Dialog>

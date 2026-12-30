@@ -11,10 +11,10 @@ import { clock, shortDate, useTickets } from "@/components/tickets-store";
 
 /** Ba ticket mới nhất trong hộp thư. Mở chuông là coi như đã xem. */
 export function Notifications() {
-  const { tickets } = useTickets();
+  const { tickets, closed } = useTickets();
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<string[]>([]);
-  const items = tickets.slice(0, 3);
+  const items = tickets.filter((t) => !closed?.includes(t.id)).slice(0, 3);
   const unread = items.filter((c) => !seen.includes(c.id)).length;
   // Đóng bảng rồi mới đánh dấu đã xem, để lúc đang mở vẫn thấy mục nào mới.
   const change = (o: boolean) => { setOpen(o); if (!o) setSeen(items.map((c) => c.id)); };

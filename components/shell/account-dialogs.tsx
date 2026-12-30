@@ -15,7 +15,7 @@ export type AccountPanel = "account" | "privacy" | "feedback" | "intro";
 const STEPS = [
   ["Connect your mailbox", "Every customer email in Gmail shows up as a ticket."],
   ["Connect the other tools", "HubSpot, Slack and Jira hold the history behind a ticket."],
-  ["Open a ticket", "Read the whole email thread here, and jump to it in Gmail to reply."],
+  ["Open a ticket", "Read the whole email thread here."],
 ];
 
 /** Các hộp thoại mở từ menu avatar. */
@@ -40,7 +40,7 @@ function Account({ onClose }: { onClose: () => void }) {
   return (
     <>
       <DialogTitle>Account</DialogTitle>
-      <DialogDescription>There is no sign-in. Your session lives in this browser.</DialogDescription>
+      <DialogDescription>There is no sign-in. Everyone who opens this app shares this account.</DialogDescription>
       <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-2">
         <dt className="text-neutral-600">Mailbox</dt><dd className="break-all">{mailbox ?? "Not connected"}</dd>
         <dt className="text-neutral-600">Sources</dt><dd>{connections === undefined ? "Checking." : connections === null ? "Couldn't check." : `${connected} of ${SOURCE_IDS.length} connected.`} <Link href="/sources" onClick={onClose} className="font-medium text-[#0b68cb] underline underline-offset-4">Manage</Link></dd>
@@ -58,7 +58,7 @@ function Privacy({ onClose }: { onClose: () => void }) {
       <ul className="flex list-disc flex-col gap-2 pl-4 marker:text-neutral-400">
         <li>The app only reads your tools. It never sends, edits or deletes anything.</li>
         <li>Composio handles the sign-in and keeps the access. An AI provider that doesn&apos;t store or train on your records reads them.</li>
-        <li>Only the quoted sentences are saved, not whole emails or chats.</li>
+        <li>Emails and chats are not saved. For a closed ticket, only its ID and your mailbox address are kept for 7 days.</li>
         <li>A source stays connected until you disconnect it, or use Delete my data in the account menu.</li>
       </ul>
       <Link href="/privacy" onClick={onClose} className="text-[13px] font-medium text-[#0b68cb] underline underline-offset-4">Read the privacy policy</Link>

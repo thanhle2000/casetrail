@@ -8,21 +8,23 @@ export const metadata: Metadata = { title: "Privacy" };
 /* Chỉ ghi điều app đang làm thật. Thêm AI hay cơ sở dữ liệu thì sửa trang này trong cùng commit. */
 const SECTIONS: { title: string; body: string[] }[] = [
   { title: "What the app reads", body: [
+    "This app has one shared account, with no sign-in. Whatever is connected to it, including emails, can be seen by anyone who opens the app, until it is disconnected. Use test accounts only.",
     "You choose which tools to connect. With Gmail connected, the app reads your address and the email threads in your inbox, to show customer emails as tickets. It asks for read-only access.",
     "With HubSpot, Slack or Jira connected, the app may read records there that relate to a ticket.",
     "It never sends, edits or deletes anything in those tools.",
   ] },
   { title: "What is kept", body: [
     "Emails are read when you open them and are not stored by this app.",
-    "A random session ID is kept in a cookie for 7 days, so your browser finds its own connections. There is no account and no password.",
+    "When a ticket is closed, its thread ID and the mailbox address are kept for 7 days, so it stays closed. No email content is saved.",
+    "A connection stays until someone disconnects it. There is no password.",
   ] },
   { title: "Who else handles it", body: [
-    "Composio handles the sign-in to each tool, keeps the access token and passes the app's read requests to the tool. The app is hosted on Vercel.",
+    "Composio handles the sign-in to each tool, keeps the access token and passes the app's read requests to the tool. The app is hosted on Vercel and keeps its small amount of data in Supabase.",
     "Your data is not sold, used for advertising or used to train AI models.",
     `${BRAND.name}'s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.`,
   ] },
   { title: "Removing access", body: [
-    "Disconnect a tool on the Sources page, or use Delete my data in the account menu to disconnect everything. Do this before clearing your cookies. You can also remove access from your Google Account under Security, third-party connections.",
+    "Disconnect a tool on the Sources page, or use Delete my data in the account menu to disconnect everything. Anyone using the app can do this. You can also remove access from your Google Account under Security, third-party connections.",
     "Questions go to the support email shown on Google's permission screen.",
   ] },
 ];

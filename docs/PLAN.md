@@ -28,6 +28,8 @@ Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng t�
 | 28/12/2026 | Toàn bộ chữ trên giao diện, dữ liệu mẫu, bản nháp trả lời và README bằng **tiếng Anh**; tài liệu nội bộ trong `docs/` giữ tiếng Việt | Đề bài và cổng nộp bằng tiếng Anh; chủ dự án chọn |
 | 30/12/2026 | Trả lời khách ngay trong app qua nút "Reply"; chỉ người dùng bấm Send mới gửi (trước đó: chỉ soạn nháp) | Chủ dự án chọn, giống Zendesk |
 | 28/12/2026 | Nối **Zendesk, Gmail, Slack, Jira qua Composio**; dùng tài khoản demo riêng, không dùng tài khoản thật | Đủ ticket, email, chat và nguyên nhân kỹ thuật; không phải tự đăng ký app OAuth với từng nền tảng; chủ dự án chọn |
+| 31/12/2026 | **Một tài khoản chung**, không phiên riêng: ai mở link cũng thấy, nối và ngắt được; có cảnh báo ở hộp Connect | Chủ dự án chọn để người chấm mở là thấy ngay và tự nối được; chấp nhận dữ liệu nối vào là công khai |
+| 31/12/2026 | Hiện đủ nút của thiết kế; phần chưa làm bấm vào báo lỗi. Trước khi nộp phải làm thật hoặc gỡ | Chủ dự án muốn thấy app có những tính năng nào |
 | 28/12/2026 | Kết quả điều tra **lưu ở cơ sở dữ liệu**, gắn với phiên của người xem, tự xóa khi hết hạn | Chủ dự án chọn (thay đề xuất chỉ lưu trong trình duyệt) |
 | 28/12/2026 | AI qua **OpenRouter, chỉ nơi không lưu và không huấn luyện bằng dữ liệu**. Claude chấm điểm các model trên vụ mẫu, **chủ dự án chọn model** | Dữ liệu là email, ticket, chat của khách; chủ dự án chọn |
 | 28/12/2026 | Thiết kế **toàn bộ giao diện bấm thử được trước**, dùng dữ liệu mẫu, rồi mới làm tính năng | Chủ dự án yêu cầu |
@@ -45,7 +47,9 @@ Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng t�
 
 ## 4. Đang làm
 
-- US-01 đến US-05: chủ dự án duyệt kế hoạch 30/12/2026, đang làm việc ngày 30/12: đã có repo công khai và bản giao diện tại https://the-investigator-three.vercel.app (tự deploy khi push `main`); còn nối thử bốn nguồn (Gmail, HubSpot, Slack, Jira). Dữ liệu demo sinh bằng `node scripts/seed.mjs` vào `seed/`; theo hồ sơ [demo](demo.md) đã duyệt 30/12; Slack (57 tin, workspace Tidewire) và Jira (24 issue) và HubSpot (22 ticket) đã nhập; Gmail chờ hộp demo. 31/12: trang Sources nối, ngắt, xóa thật (đã thử tới trang đăng nhập Google, chưa cấp quyền tài khoản nào); màn ticket đã viết phần đọc Gmail nhưng **chưa chạy với hộp thư thật nào**; còn: hộp Gmail demo, đặt biến Composio trên Vercel, xác minh callback, trần số lượt nối, tự xóa kết nối sau 7 ngày. Đề xuất nằm trong [dieu-tra](specs/dieu-tra.md).
+- 31/12: đã tạo project Supabase `casetrail` và bốn bảng (RLS, trần lượt, tự xóa). Đóng / mở lại ticket đã chạy ở máy chủ dự án. Còn: `SUPABASE_SECRET_KEY` trên Vercel; lưu kết quả điều tra.
+
+- US-01 đến US-05: chủ dự án duyệt kế hoạch 30/12/2026, đang làm việc ngày 30/12: đã có repo công khai và bản giao diện tại https://casetrail.vercel.app (tự deploy khi push `main`); còn nối thử bốn nguồn (Gmail, HubSpot, Slack, Jira). Dữ liệu demo sinh bằng `node scripts/seed.mjs` vào `seed/`; theo hồ sơ [demo](demo.md) đã duyệt 30/12; Slack (57 tin, workspace Tidewire) và Jira (24 issue) và HubSpot (22 ticket) đã nhập; Gmail chờ hộp demo. 31/12: trang Sources nối, ngắt, xóa thật (đã thử tới trang đăng nhập Google, chưa cấp quyền tài khoản nào); màn ticket đã viết phần đọc Gmail nhưng **chưa chạy với hộp thư thật nào**; còn: hộp Gmail demo, đặt biến Composio trên Vercel, xác minh callback, trần số lượt nối, tự xóa kết nối sau 7 ngày. Đề xuất nằm trong [dieu-tra](specs/dieu-tra.md).
 - **Giao diện bấm thử** (29/12/2026): xong bản đầu, đã thu còn bốn nguồn và bỏ gửi thư (30/12/2026). Hai khu vực: Cases (danh sách và vụ đang mở) và Sources. Chưa nối nguồn, AI hay cơ sở dữ liệu; mọi thay đổi nằm trong bộ nhớ trình duyệt (`components/preview-store.tsx`), tải lại trang là về như đầu. Đã bỏ nút Preview (30/12/2026); mã cho màn trống, đang tải, lỗi và hết lượt vẫn còn, chờ nối với tình huống thật.
 
 ### Kế hoạch dev (30/12/2026) — ĐÃ DUYỆT
