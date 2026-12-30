@@ -1,0 +1,10 @@
+From: Status Monitor <alerts@statusmonitor.example.com>
+To: Tidewire Support <support@tidewire.example.com>
+Date: Fri, 04 Dec 2026 08:00:00 +0000
+Subject: Scheduled maintenance on Sunday
+Message-ID: <noise-11@seed.tidewire.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Automated notice: maintenance from 02:00 to 03:00.

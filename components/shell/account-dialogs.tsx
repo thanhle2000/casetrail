@@ -1,51 +1,68 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { notify } from "@/components/ui/toast";
-import { usePreview } from "@/components/preview-store";
+import { useTickets } from "@/components/tickets-store";
 import { BRAND } from "@/lib/brand";
 import { SOURCE_IDS } from "@/lib/sample/types";
+import type { Connections } from "@/lib/sources";
+import { readConnections } from "@/app/(app)/sources/actions";
 
-export type AccountPanel = "account" | "feedback" | "intro" | "signout";
-export const WORKSPACE = { name: "Tidewire", email: "cs@tidewire.example" };
+export type AccountPanel = "account" | "privacy" | "feedback" | "intro";
 
 const STEPS = [
   ["Connect your mailbox", "Every customer email in Gmail shows up as a ticket."],
-  ["Pick a ticket", "The app searches your mail, Zendesk, Slack and Jira for that customer."],
-  ["Check the evidence, then reply", "Each finding opens the original sentence. You edit the draft, copy it and send it from your mailbox."],
+  ["Connect the other tools", "HubSpot, Slack and Jira hold the history behind a ticket."],
+  ["Open a ticket", "Read the whole email thread here, and jump to it in Gmail to reply."],
 ];
 
 /** Các hộp thoại mở từ menu avatar. */
-export function AccountDialogs({ panel, onClose, onDelete }: { panel: AccountPanel | null; onClose: () => void; onDelete: () => void }) {
+export function AccountDialogs({ panel, onClose }: { panel: AccountPanel | null; onClose: () => void }) {
   return (
     <Dialog open={!!panel} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="bg-white text-[14px] sm:max-w-[440px]">
-        {panel === "account" && <Account onClose={onClose} onDelete={onDelete} />}
+        {panel === "account" && <Account onClose={onClose} />}
+        {panel === "privacy" && <Privacy onClose={onClose} />}
         {panel === "feedback" && <Feedback onClose={onClose} />}
         {panel === "intro" && <Intro onClose={onClose} />}
-        {panel === "signout" && <SignOut onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function Account({ onClose, onDelete }: { onClose: () => void; onDelete: () => void }) {
-  const { sources } = usePreview();
-  const ready = SOURCE_IDS.filter((s) => sources[s] === "sample" || sources[s] === "connected").length;
+function Account({ onClose }: { onClose: () => void }) {
+  const [connections, setConnections] = useState<Connections | undefined>(undefined);
+  useEffect(() => { readConnections().then(setConnections, () => setConnections(null)); }, []);
+  const { mailbox } = useTickets();
+  const connected = connections ? SOURCE_IDS.filter((s) => connections[s].state === "connected").length : 0;
   return (
     <>
       <DialogTitle>Account</DialogTitle>
-      <DialogDescription>A sample workspace. There is no sign-in, and your session lives in this browser.</DialogDescription>
+      <DialogDescription>There is no sign-in. Your session lives in this browser.</DialogDescription>
       <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-2">
-        <dt className="text-neutral-600">Workspace</dt><dd>{WORKSPACE.name}</dd>
-        <dt className="text-neutral-600">Email</dt><dd className="break-all">{WORKSPACE.email}</dd>
-        <dt className="text-neutral-600">Sources</dt><dd>{ready} of {SOURCE_IDS.length} ready. <Link href="/sources" onClick={onClose} className="font-medium text-[#0b68cb] underline underline-offset-4">Manage</Link></dd>
+        <dt className="text-neutral-600">Mailbox</dt><dd className="break-all">{mailbox ?? "Not connected"}</dd>
+        <dt className="text-neutral-600">Sources</dt><dd>{connections === undefined ? "Checking." : connections === null ? "Couldn't check." : `${connected} of ${SOURCE_IDS.length} connected.`} <Link href="/sources" onClick={onClose} className="font-medium text-[#0b68cb] underline underline-offset-4">Manage</Link></dd>
       </dl>
-      <div className="flex justify-between gap-2"><Button variant="ghost" className="text-[#b42318]" onClick={onDelete}>Delete my data</Button><Button variant="outline" onClick={onClose}>Close</Button></div>
+      <div className="flex justify-end"><Button variant="outline" onClick={onClose}>Close</Button></div>
+    </>
+  );
+}
+
+function Privacy({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <DialogTitle>Privacy</DialogTitle>
+      <DialogDescription>What happens to your data when you connect a source.</DialogDescription>
+      <ul className="flex list-disc flex-col gap-2 pl-4 marker:text-neutral-400">
+        <li>The app only reads your tools. It never sends, edits or deletes anything.</li>
+        <li>Composio handles the sign-in and keeps the access. An AI provider that doesn&apos;t store or train on your records reads them.</li>
+        <li>Only the quoted sentences are saved, not whole emails or chats.</li>
+        <li>A source stays connected until you disconnect it, or use Delete my data in the account menu.</li>
+      </ul>
+      <Link href="/privacy" onClick={onClose} className="text-[13px] font-medium text-[#0b68cb] underline underline-offset-4">Read the privacy policy</Link>
+      <div className="flex justify-end"><Button variant="outline" onClick={onClose}>Close</Button></div>
     </>
   );
 }
@@ -76,24 +93,11 @@ function Intro({ onClose }: { onClose: () => void }) {
   return (
     <>
       <DialogTitle>How {BRAND.name} works</DialogTitle>
-      <DialogDescription>Find out what went wrong with a customer&apos;s ticket, with the evidence.</DialogDescription>
+      <DialogDescription>Your customer emails and the tools behind them, in one place.</DialogDescription>
       <ol className="flex list-decimal flex-col gap-3 pl-5 marker:font-semibold marker:text-[#0077d6]">
         {STEPS.map(([title, text]) => <li key={title}><p className="font-medium text-[#0f1d3a]">{title}</p><p className="text-neutral-600">{text}</p></li>)}
       </ol>
       <div className="flex justify-end"><Button onClick={onClose}>Got it</Button></div>
-    </>
-  );
-}
-
-function SignOut({ onClose }: { onClose: () => void }) {
-  const { reset } = usePreview();
-  const router = useRouter();
-  const signOut = () => { reset(); onClose(); router.push("/"); notify.success("You're signed out", "You're back in a fresh sample workspace."); };
-  return (
-    <>
-      <DialogTitle>Sign out?</DialogTitle>
-      <DialogDescription>Your accounts are disconnected and this session&apos;s investigations are removed. Your emails and tickets stay where they are.</DialogDescription>
-      <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Stay</Button><Button variant="destructive" onClick={signOut}>Sign out</Button></div>
     </>
   );
 }

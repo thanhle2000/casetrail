@@ -1,8 +1,8 @@
-export type SourceId = "gmail" | "zendesk" | "slack" | "jira";
+export type SourceId = "gmail" | "hubspot" | "slack" | "jira";
 
 export const SOURCES: Record<SourceId, { name: string; record: string }> = {
   gmail: { name: "Gmail", record: "email" },
-  zendesk: { name: "Zendesk", record: "ticket" },
+  hubspot: { name: "HubSpot", record: "ticket" },
   slack: { name: "Slack", record: "message" },
   jira: { name: "Jira", record: "issue" },
 };
@@ -10,13 +10,13 @@ export const SOURCE_IDS = Object.keys(SOURCES) as SourceId[];
 /** Hộp thư nhận email của khách: mỗi chuỗi email là một ticket. Các nguồn còn lại chỉ để tìm bằng chứng. */
 export const PLATFORMS = ["gmail"] as const satisfies readonly SourceId[];
 export type PlatformId = (typeof PLATFORMS)[number];
-export const EVIDENCE = ["zendesk", "slack", "jira"] as const satisfies readonly SourceId[];
+export const EVIDENCE = ["hubspot", "slack", "jira"] as const satisfies readonly SourceId[];
 
 /** Một bản ghi gốc. `quote` phải nằm nguyên văn trong `body`. */
 export type Rec = {
   id: string;
   source: SourceId;
-  /** Mã hoặc nơi chứa: ZD-4790, SYNC-318, #support-eng */
+  /** Mã hoặc nơi chứa: HS-4790, SYNC-318, #support-eng */
   ref: string;
   author: string;
   role: string;

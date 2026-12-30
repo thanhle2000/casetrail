@@ -1,4 +1,4 @@
-# Kế hoạch The Investigator
+# Kế hoạch Casetrail
 
 Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng tính năng ở `docs/specs/`.
 
@@ -35,13 +35,17 @@ Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng t�
 | 29/12/2026 | Danh sách lấy **mọi ticket chưa đóng**, không dựa vào tag `escalated` | Nhiều đội không gắn tag nên sẽ bỏ sót; chủ dự án yêu cầu |
 | 29/12/2026 | Ticket đến từ **email (Gmail, Outlook)**, mỗi chuỗi email của khách là một ticket; Zendesk, Intercom, HubSpot, Slack, Jira là nguồn điều tra (thay hai dòng về Zendesk làm nơi nhận ticket) | Chủ dự án yêu cầu |
 | 29/12/2026 | Ticket email đóng bằng **nút bấm**, mở lại được; chỉ ghi trong app, không sửa hộp thư | Chủ dự án chọn |
+| 31/12/2026 | Tên app là **Casetrail**, logo hồ sơ vụ việc (trước: The Investigator); tên repo và địa chỉ Vercel giữ nguyên | Chủ dự án chọn |
+| 31/12/2026 | Màn ticket **bỏ dữ liệu mẫu, đọc Gmail thật**; phần điều tra hiện lại khi làm được thật | Chủ dự án yêu cầu |
+| 31/12/2026 | Trang Sources **bỏ tài khoản mẫu, nối thật** qua Composio; xóa dữ liệu chỉ ở menu avatar | Chủ dự án yêu cầu |
+| 30/12/2026 | Đổi **Zendesk sang HubSpot** làm nguồn ticket cũ (thay chữ Zendesk ở các dòng trước) | Zendesk khó dùng, tài khoản demo bị khóa; HubSpot miễn phí lâu dài và nhập được ngày cũ; chủ dự án chọn |
 | 30/12/2026 | Làm thật **Gmail, Zendesk, Slack, Jira**; gỡ Outlook, Intercom, HubSpot, còn giờ ngày 04/01 mới thêm | Kịp hạn; chủ dự án duyệt |
 | 30/12/2026 | **Không gửi thư** (thay quyết định trả lời trong app cùng ngày): sửa, sao chép, mở chuỗi thư trong Gmail | Không phải xin quyền gửi, app công khai không bị lợi dụng; chủ dự án duyệt |
 | 30/12/2026 | Người chấm **không phải nối gì**: tài khoản demo nối sẵn ở máy chủ, có bản lưu | Mở link là xem được; chủ dự án duyệt |
 
 ## 4. Đang làm
 
-- US-01 đến US-05: chủ dự án duyệt kế hoạch 30/12/2026, đang làm việc ngày 30/12: đã có repo công khai và bản giao diện tại https://the-investigator-three.vercel.app (tự deploy khi push `main`); còn nối thử bốn nguồn. Đề xuất nằm trong [dieu-tra](specs/dieu-tra.md).
+- US-01 đến US-05: chủ dự án duyệt kế hoạch 30/12/2026, đang làm việc ngày 30/12: đã có repo công khai và bản giao diện tại https://the-investigator-three.vercel.app (tự deploy khi push `main`); còn nối thử bốn nguồn (Gmail, HubSpot, Slack, Jira). Dữ liệu demo sinh bằng `node scripts/seed.mjs` vào `seed/`; theo hồ sơ [demo](demo.md) đã duyệt 30/12; Slack (57 tin, workspace Tidewire) và Jira (24 issue) và HubSpot (22 ticket) đã nhập; Gmail chờ hộp demo. 31/12: trang Sources nối, ngắt, xóa thật (đã thử tới trang đăng nhập Google, chưa cấp quyền tài khoản nào); màn ticket đã viết phần đọc Gmail nhưng **chưa chạy với hộp thư thật nào**; còn: hộp Gmail demo, đặt biến Composio trên Vercel, xác minh callback, trần số lượt nối, tự xóa kết nối sau 7 ngày. Đề xuất nằm trong [dieu-tra](specs/dieu-tra.md).
 - **Giao diện bấm thử** (29/12/2026): xong bản đầu, đã thu còn bốn nguồn và bỏ gửi thư (30/12/2026). Hai khu vực: Cases (danh sách và vụ đang mở) và Sources. Chưa nối nguồn, AI hay cơ sở dữ liệu; mọi thay đổi nằm trong bộ nhớ trình duyệt (`components/preview-store.tsx`), tải lại trang là về như đầu. Đã bỏ nút Preview (30/12/2026); mã cho màn trống, đang tải, lỗi và hết lượt vẫn còn, chờ nối với tình huống thật.
 
 ### Kế hoạch dev (30/12/2026) — ĐÃ DUYỆT
@@ -50,7 +54,7 @@ Mốc: nộp trong ngày 06/01, không để tới tối. Rủi ro lớn làm tr
 
 | Ngày | Việc | Xong khi | Cần chủ dự án |
 |---|---|---|---|
-| 30/12 | Commit đầu, repo GitHub công khai, deploy Vercel bản giao diện. Nối thử Gmail, Slack, Zendesk, Jira và đọc một bản ghi mỗi nguồn | Có link công khai; biết nguồn nào đọc được với quyền hiện tại | Bốn tài khoản demo, bấm cấp quyền |
+| 30/12 | Commit đầu, repo GitHub công khai, deploy Vercel bản giao diện. Nối thử Gmail, Slack, HubSpot, Jira và đọc một bản ghi mỗi nguồn | Có link công khai; biết nguồn nào đọc được với quyền hiện tại | Bốn tài khoản demo, bấm cấp quyền |
 | 31/12 | Bộ dữ liệu công ty demo có đáp án (ticket, email, chat, issue hư cấu), đưa lên bốn nguồn | 4 vụ: đủ bằng chứng, thiếu một nguồn, không kết luận được, chưa điều tra | Đăng dữ liệu (Composio chỉ có quyền đọc nên không đăng qua app được) |
 | 01/01 | Phiên, bảng Supabase có RLS, nối và ngắt nguồn thật, danh sách ticket và chuỗi email từ Gmail | AC-3 phần kết nối, AC-6 phần hai phiên | Dự án Supabase |
 | 02/01 | Tìm liên quan ở các nguồn, tiến độ theo nguồn, bản lưu khi nguồn hỏng | AC-5 | |
@@ -60,15 +64,15 @@ Mốc: nộp trong ngày 06/01, không để tới tối. Rủi ro lớn làm tr
 | 06/01 | Dự phòng và nộp | Đã nộp | Bấm nộp, số điện thoại |
 
 **Phạm vi đã thu gọn (duyệt 30/12/2026):**
-- Làm thật Gmail, Zendesk, Slack, Jira. Gỡ Outlook, Intercom, HubSpot khỏi giao diện; còn giờ ngày 04/01 mới thêm.
+- Làm thật Gmail, HubSpot, Slack, Jira. Gỡ Outlook, Intercom, Zendesk khỏi giao diện; còn giờ ngày 04/01 mới thêm.
 - Không gửi thư thật: sửa, sao chép bản nháp; mở chuỗi thư trong Gmail khi đã nối thật.
 - Chat là việc cắt đầu tiên nếu trễ, cắt thì gỡ cả khung.
 - Người xem mới thấy công ty demo, không cần nối gì (tài khoản demo nối sẵn ở máy chủ, có bản lưu).
 
 **Rủi ro cần xử lý sớm:**
-- **Thư demo trong Gmail.** Khách hư cấu dùng tên miền `.example` nên không gửi thư thật vào được. Đề xuất: một script chạy một lần chèn thư vào hộp demo bằng quyền ghi tạm (cấu hình Composio riêng), xong thì thu hồi. Chưa thử; thử ngay 30–31/12.
-- **Dữ liệu Zendesk, Slack, Jira.** Claude soạn sẵn nội dung và tệp nhập; phần đăng làm cùng chủ dự án qua Chrome để không mất cả ngày gõ tay.
-- **Tài khoản dùng thử hết hạn.** Người chấm có thể mở sau hạn nộp nhiều ngày; bản dùng thử của Zendesk có hạn ngắn. Vụ mẫu và bản lưu phải chạy được khi mọi nguồn đã tắt.
+- **Thư demo trong Gmail.** Khách hư cấu dùng tên miền `.example.com` nên không gửi thư thật vào được. Đề xuất: một script chạy một lần chèn thư vào hộp demo bằng quyền ghi tạm (cấu hình Composio riêng), xong thì thu hồi. Chưa thử; thử ngay 30–31/12.
+- **Dữ liệu HubSpot, Slack, Jira.** Claude soạn sẵn nội dung và tệp nhập; phần đăng làm cùng chủ dự án qua Chrome để không mất cả ngày gõ tay.
+- **Tài khoản dùng thử hết hạn.** Người chấm có thể mở sau hạn nộp nhiều ngày; bản dùng thử của Slack Pro hết ngày 27/01/2027. Vụ mẫu và bản lưu phải chạy được khi mọi nguồn đã tắt.
 
 ## 5. Để sau
 

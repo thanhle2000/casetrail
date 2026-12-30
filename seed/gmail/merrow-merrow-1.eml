@@ -1,0 +1,14 @@
+From: Finn Abara <finn@merrow.example.com>
+To: Tidewire Support <support@tidewire.example.com>
+Date: Thu, 24 Dec 2026 15:36:00 +0000
+Subject: Stock count is off by one after returns
+Message-ID: <merrow-merrow-1@seed.tidewire.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Hi,
+
+Every time a customer returns a bike the stock goes up by two instead of one. I fix it by hand for now.
+
+Finn

@@ -1,0 +1,70 @@
+"Email","First Name","Last Name","Ticket name","Pipeline","Ticket status","Create date","Ticket description","Note body","Activity date"
+"alma@hollis-grant.example.com","Alma","Reyes","Cannot download yesterday's export","Support Pipeline","Closed","2026-10-05 08:20","The export button spins and nothing downloads.","Leo Farrant: It was a large file. I've sent it to you by email, and it downloads normally now.","2026-10-05 10:05"
+"ben@ashfordgarden.example.com","Ben","Okoro","Add a second user","Support Pipeline","Closed","2026-10-09 11:02","How do I give our packer a login?","Leo Farrant: Open Settings, then Users, then Invite. Choose the Packer role.","2026-10-09 11:40"
+"farid@lakesidepharmacy.example.com","Farid","Haddou","Where is the tracking number","Support Pipeline","Closed","2026-10-14 09:00","I cannot find the tracking number for an order.","Leo Farrant: Open the order and look under Shipping. It appears once the carrier collects it.","2026-10-14 09:45"
+"carla@copperleaf.example.com","Carla","Mendes","Report time is wrong","Support Pipeline","Closed","2026-10-16 09:15","Our morning report arrives at lunchtime.","Leo Farrant: Reports use UTC. I've moved your send time so it arrives at 7am your time.","2026-10-16 13:00"
+"dev@rowanpets.example.com","Dev","Malhotra","Label prints sideways","Support Pipeline","Closed","2026-10-22 14:30","Labels come out rotated on the new printer.","Leo Farrant: Set the paper size to 4 by 6 in the printer dialog, not Auto.","2026-10-22 15:10"
+"henrik@pellworth.example.com","Henrik","Voss","Export of October orders for finance","Support Pipeline","Closed","2026-10-28 10:00","Finance needs all October orders in one file.","Leo Farrant: Attached is the full October export, one row per order line.","2026-10-28 12:25"
+"ben@ashfordgarden.example.com","Ben","Okoro","Password reset email never arrives","Support Pipeline","Closed","2026-10-30 13:20","Our packer cannot reset the password.","Leo Farrant: The email went to spam. I've reset it and confirmed she can sign in.","2026-10-30 14:00"
+"eve@dunmore.example.com","Eve","Lindgren","Orders delayed this morning","Support Pipeline","Closed","2026-11-03 08:45","Orders reached the warehouse two hours late.","Leo Farrant: The warehouse system was offline. All orders were retried and delivered by 10am.","2026-11-03 11:00"
+"farid@lakesidepharmacy.example.com","Farid","Haddou","Change the invoice email","Support Pipeline","Closed","2026-11-09 16:10","Please send invoices to accounts as well as to me.","Leo Farrant: Done. Both addresses will get the next invoice.","2026-11-10 09:00"
+"alma@hollis-grant.example.com","Alma","Reyes","Import failed on a spreadsheet","Support Pipeline","Closed","2026-11-13 12:00","Our address list will not import.","Leo Farrant: The file had two columns called City. I removed one and imported it for you.","2026-11-13 14:30"
+"dev@rowanpets.example.com","Dev","Malhotra","Packing slip with each label","Support Pipeline","Closed","2026-11-17 10:00","Can we print a packing slip together with the label?","Leo Farrant: Not yet. It is planned, and I've added your request.","2026-11-17 11:15"
+"ben@ashfordgarden.example.com","Ben","Okoro","Export is very slow","Support Pipeline","Closed","2026-11-19 09:40","The export took fifteen minutes today.","Leo Farrant: Large exports are slow right now. We plan to fix this, and I can schedule yours overnight meanwhile.","2026-11-19 12:30"
+"carla@copperleaf.example.com","Carla","Mendes","Duplicate order in the warehouse","Support Pipeline","Closed","2026-11-25 10:15","One order was picked twice.","Leo Farrant: The shop sent it twice. I've cancelled the duplicate in your account.","2026-11-25 11:20"
+"carla@copperleaf.example.com","Carla","Mendes","Settings changed overnight","Support Pipeline","Closed","2026-11-27 09:05","Our send time for the report went back to the default.","Leo Farrant: A release reset it. I've set it again.","2026-11-27 10:30"
+"marta@pellworth.example.com","Marta","Lindqvist","Pellworth reports 212 missing orders","Support Pipeline","Closed","2026-12-01 08:42","Good morning,
+
+We're missing orders from last night. Our shop shows them as paid, but 212 orders never reached the warehouse. The team is standing still.
+
+Can you look at this right away?
+
+Marta","Leo Farrant: Hi Marta,
+
+All 212 orders have been resent and your warehouse has confirmed them. We've raised the order limit on your account, so this should be sorted.
+
+I'll close this ticket, just reply if anything looks off.
+
+Leo","2026-12-02 09:30"
+"ruth@kestrel.example.com","Ruth","Adeyemi","Kestrel questions the invoice","Support Pipeline","Closed","2026-12-02 14:25","Hello,
+
+We've been invoiced for 40 seats. We agreed on 25. Please correct the invoice.
+
+Ruth","Leo Farrant: Hi Ruth,
+
+I checked your account. The invoice matches your 40 active seats, so it is correct.
+
+Leo","2026-12-04 09:40"
+"imogen@oakhaven.example.com","Imogen","Tate","Oakhaven reports wrong labels","Support Pipeline","New","2026-12-08 10:12","Hi,
+
+Boxes for our north site have been labelled for the south site since last week.
+
+Imogen","",""
+"eve@dunmore.example.com","Eve","Lindgren","Morning report came late","Support Pipeline","Closed","2026-12-11 09:00","The report arrived after nine today.","Leo Farrant: The queue was slow this morning. It is clear now and tomorrow's will be on time.","2026-12-11 10:10"
+"marta@pellworth.example.com","Marta","Lindqvist","Second failure, 148 orders missing","Support Pipeline","Closed","2026-12-14 07:55","Hello,
+
+It has happened again. 148 orders are missing in the warehouse this morning. Daniel told me this would be fixed for good last Friday.
+
+What is going on?
+
+Marta","Leo Farrant: Hi Marta,
+
+I'm sorry about this. It is the same limit as last time and I've raised it again. We'll resend all 148 orders before noon tomorrow.
+
+Leo","2026-12-14 12:10"
+"marta@pellworth.example.com","Marta","Lindqvist","Second failure, 148 orders missing","Support Pipeline","Closed","2026-12-14 07:55","Hello,
+
+It has happened again. 148 orders are missing in the warehouse this morning. Daniel told me this would be fixed for good last Friday.
+
+What is going on?
+
+Marta","Leo Farrant: Hi Marta,
+
+All 148 orders are in your warehouse as of 10:20 this morning.
+
+Leo","2026-12-15 10:20"
+"dev@rowanpets.example.com","Dev","Malhotra","Holiday opening hours for support","Support Pipeline","Closed","2026-12-15 13:00","Are you available over Christmas?","Leo Farrant: Yes. Urgent order problems are covered every day, other questions on working days.","2026-12-15 13:45"
+"eve@dunmore.example.com","Eve","Lindgren","How to see the current order limit","Support Pipeline","Closed","2026-12-18 09:05","Where can I see how many orders a minute we are allowed?","Leo Farrant: It is on the help page about order limits. Your account is on the default of 60.","2026-12-18 10:00"
+"marta@pellworth.example.com","Marta","Lindqvist","Third failure, 305 orders missing","Support Pipeline","New","2026-12-23 08:20","This is the third time this month. 305 orders are missing, two days before Christmas. I have run out of ways to explain this to my director.
+
+Marta","",""

@@ -1,7 +1,7 @@
 import { longDay, time } from "@/lib/sample/format";
 import type { Case } from "@/lib/sample/types";
 
-const MAILBOX = { gmail: "cs@tidewire.example" };
+const MAILBOX = { gmail: "support@tidewire.example.com" };
 
 /** Chuỗi email của chính ticket, đọc như trong hộp thư. */
 export function EmailThread({ c }: { c: Case }) {

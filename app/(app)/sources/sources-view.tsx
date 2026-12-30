@@ -1,90 +1,100 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { notify } from "@/components/ui/toast";
+import { Loader2 } from "@/components/icons";
 import { SourceIcon } from "@/components/source-icon";
 import { ConnectDialog, READS } from "@/components/connect-dialog";
-import { WipeDialog } from "@/components/shell/wipe-dialog";
-import { usePreview, type SourceState } from "@/components/preview-store";
-import { EVIDENCE, PLATFORMS, SOURCES, SOURCE_IDS, type SourceId } from "@/lib/sample/types";
+import { useTickets } from "@/components/tickets-store";
+import { day } from "@/lib/sample/format";
+import { EVIDENCE, PLATFORMS, SOURCES, type SourceId } from "@/lib/sample/types";
+import type { Connections } from "@/lib/sources";
+import { disconnect } from "./actions";
 
-const STATE: Record<SourceState, { label: string; dot: string }> = {
-  sample: { label: "Sample account", dot: "bg-[#0091ff]" },
-  connected: { label: "Your account", dot: "bg-[#008844]" },
-  expired: { label: "Sign in again", dot: "bg-[#b42318]" },
+const STATE = {
+  connected: { label: "Connected", dot: "bg-[#008844]" },
+  expired: { label: "Access ran out", dot: "bg-[#b42318]" },
   off: { label: "Not connected", dot: "bg-neutral-400" },
 };
 
-export function SourcesView() {
-  const { sources, setSource } = usePreview();
+export function SourcesView({ connections, returned }: { connections: Connections; returned: SourceId | null }) {
+  const router = useRouter();
+  const tickets = useTickets();
   const [connecting, setConnecting] = useState<SourceId | null>(null);
   const [disconnecting, setDisconnecting] = useState<SourceId | null>(null);
-  const [wipe, setWipe] = useState(false);
-  const on = SOURCE_IDS.filter((s) => sources[s] !== "off" && sources[s] !== "expired").length;
+  const [busy, setBusy] = useState(false);
+
+  // Vừa quay về từ trang cấp quyền: báo kết quả một lần rồi bỏ tham số khỏi địa chỉ.
+  useEffect(() => {
+    if (!returned || !connections) return;
+    const name = SOURCES[returned].name;
+    if (connections[returned].state === "connected") notify.success(`${name} is connected`);
+    else notify.error(`${name} wasn't connected`, "Try again and approve access on the sign-in page.");
+    router.replace("/sources");
+  }, [returned, connections, router]);
+
+  const confirm = async () => {
+    if (!disconnecting) return;
+    setBusy(true);
+    const r = await disconnect(disconnecting);
+    setBusy(false);
+    if (r.ok && disconnecting === "gmail") tickets.clear();
+    if (!r.ok) notify.error(`${SOURCES[disconnecting].name} is still connected`, "Disconnecting didn't work. Try again in a moment.");
+    setDisconnecting(null);
+  };
 
   return (
     <div className="min-w-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-[880px] px-4 pt-5 pb-10 sm:px-7 sm:pt-7">
         <h1 className="text-[20px] font-semibold text-[#0f1d3a]">Sources</h1>
-        <p className="mt-1 text-neutral-700">{on === SOURCE_IDS.length ? "All sources are ready." : on === 0 ? "Nothing to search yet. Start with the mailbox your customers write to." : `${on} of ${SOURCE_IDS.length} sources are ready. Investigations will skip the others and say so.`}</p>
+        <p className="mt-1 text-neutral-700">Connect the mailbox your customers write to, then the tools where the evidence is.</p>
 
-        {([["Where tickets come from", PLATFORMS], ["Where else the evidence is", EVIDENCE]] as const).map(([heading, ids]) => (
-        <section key={heading} className="mt-6">
-        <h2 className="text-[13px] font-semibold text-neutral-600">{heading}</h2>
-        <ul className="mt-2 divide-y divide-[#e3eaf2] border-y border-[#e3eaf2]">
-          {ids.map((id) => {
-            const state = sources[id];
-            const idle = state === "off" || state === "expired";
-            return (
-              <li key={id} className="grid gap-x-6 gap-y-3 py-5 sm:grid-cols-[1fr_170px] lg:grid-cols-[1fr_180px_250px] sm:items-start">
-                <div className="flex gap-3">
-                  <SourceIcon source={id} size={20} className="mt-0.5" />
-                  <div><h3 className="text-[15px] font-semibold text-[#0f1d3a]">{SOURCES[id].name}</h3><p className="mt-0.5">{READS[id].why}</p><p className="mt-0.5 text-[13px] text-neutral-600">Reads: {READS[id].reads.toLowerCase()}</p></div>
-                </div>
-                <div className="pl-8 sm:pl-0">
-                  <p className="flex items-center gap-2 font-medium"><span aria-hidden className={`size-2 rounded-full ${STATE[state].dot}`} />{STATE[state].label}</p>
-                  <p className="mt-0.5 text-[13px] break-words text-neutral-600">{state === "sample" ? READS[id].sample : state === "connected" ? "Preview only, nothing is linked" : state === "expired" ? "Access ran out" : "Skipped when searching"}</p>
-                </div>
-                <div className="flex flex-wrap gap-2 pl-8 lg:justify-end lg:pl-0">
-                  {state === "off" && <Button variant="ghost" onClick={() => setSource(id, "sample")}>Use sample</Button>}
-                  {state !== "connected" && <Button variant={idle ? "default" : "outline"} className={idle ? "" : "bg-white"} onClick={() => setConnecting(id)}>{state === "expired" ? "Sign in again" : state === "off" ? "Connect" : "Use my account"}</Button>}
-                  {!idle && <Button variant="ghost" onClick={() => (state === "sample" ? setSource(id, "off") : setDisconnecting(id))}>{state === "sample" ? "Turn off" : "Disconnect"}</Button>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        </section>
+        {!connections && (
+          <div role="alert" className="mt-6 rounded-lg bg-[#fdf0dc] px-4 py-3 text-[13px] text-[#6b3a00]">
+            The connection service didn&apos;t answer. <button onClick={() => router.refresh()} className="font-medium underline underline-offset-4 outline-none focus-visible:ring-3">Try again</button>
+          </div>
+        )}
+
+        {connections && ([["Where tickets come from", PLATFORMS], ["Where else the evidence is", EVIDENCE]] as const).map(([heading, ids]) => (
+          <section key={heading} className="mt-6">
+          <h2 className="text-[13px] font-semibold text-neutral-600">{heading}</h2>
+          <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+            {ids.map((id) => {
+              const c = connections[id];
+              return (
+                <li key={id} className="flex flex-col rounded-xl border border-[#dbe4ee] p-4">
+                  <div className="flex items-center gap-2.5">
+                    <SourceIcon source={id} size={20} />
+                    <h3 className="text-[15px] font-semibold text-[#0f1d3a]">{SOURCES[id].name}</h3>
+                  </div>
+                  <p className="mt-2">{READS[id].why}</p>
+                  {/* mt-auto: các thẻ cùng hàng có nút thẳng nhau dù mô tả dài ngắn khác nhau */}
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
+                    <p className="flex items-center gap-2 text-[13px] font-medium"><span aria-hidden className={`size-2 rounded-full ${STATE[c.state].dot}`} />{STATE[c.state].label}{c.state === "connected" && <span className="font-normal text-neutral-600">since {day(c.since.slice(0, 16))}</span>}</p>
+                    <div className="flex gap-2">
+                      {c.state !== "connected" && <Button size="sm" onClick={() => setConnecting(id)} aria-label={`${c.state === "expired" ? "Sign in again to" : "Connect"} ${SOURCES[id].name}`}>{c.state === "expired" ? "Sign in again" : "Connect"}</Button>}
+                      {c.state !== "off" && <Button size="sm" variant="ghost" onClick={() => setDisconnecting(id)} aria-label={`Disconnect ${SOURCES[id].name}`}>Disconnect</Button>}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          </section>
         ))}
-
-        <div className="mt-8 grid gap-8 sm:grid-cols-2">
-          <section>
-            <h2 className="text-[15px] font-semibold text-[#0f1d3a]">What happens to your data</h2>
-            <ul className="mt-2 list-disc space-y-2 pl-4 marker:text-neutral-400">
-              <li>The app only reads your tools. It never sends, edits or deletes anything.</li>
-              <li>Composio handles the sign-in and passes the records on. An AI provider that doesn&apos;t store or train on them reads them.</li>
-              <li>Only the quoted sentences are saved, not whole emails or chats.</li>
-              <li>Everything is deleted 7 days after you last use the app.</li>
-            </ul>
-          </section>
-          <section>
-            <h2 className="text-[15px] font-semibold text-[#0f1d3a]">Delete everything now</h2>
-            <p className="mt-2">Removes every investigation, quote and draft from this browser&apos;s session, and disconnects your accounts.</p>
-            <Button variant="destructive" className="mt-3" onClick={() => setWipe(true)}>Delete my data</Button>
-          </section>
-        </div>
       </div>
 
       {connecting && <ConnectDialog id={connecting} onClose={() => setConnecting(null)} />}
-      <Dialog open={!!disconnecting} onOpenChange={(o) => !o && setDisconnecting(null)}>
-        <DialogContent className="bg-white sm:max-w-[420px]">
+      <Dialog open={!!disconnecting} onOpenChange={(o) => !o && !busy && setDisconnecting(null)}>
+        <DialogContent className="bg-white sm:max-w-[420px]" showCloseButton={!busy}>
           <DialogTitle>Disconnect {disconnecting && SOURCES[disconnecting].name}?</DialogTitle>
-          <DialogDescription>New investigations will skip it. Finished investigations keep their quotes until they are deleted.</DialogDescription>
-          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setDisconnecting(null)}>Stay connected</Button><Button variant="destructive" onClick={() => { if (disconnecting) setSource(disconnecting, "off"); setDisconnecting(null); }}>Disconnect</Button></div>
+          <DialogDescription>The app&apos;s access is removed. Nothing in your account is changed.</DialogDescription>
+          <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setDisconnecting(null)}>Stay connected</Button><Button variant="destructive" disabled={busy} onClick={confirm}>{busy && <Loader2 className="animate-spin motion-reduce:animate-none" />}{busy ? "Disconnecting" : "Disconnect"}</Button></div>
         </DialogContent>
       </Dialog>
-      <WipeDialog open={wipe} onOpenChange={setWipe} />
     </div>
   );
 }

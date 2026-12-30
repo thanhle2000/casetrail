@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Logo } from "@/components/logo";
+import { BRAND } from "@/lib/brand";
+
+export const metadata: Metadata = { title: "Privacy" };
+
+/* Chỉ ghi điều app đang làm thật. Thêm AI hay cơ sở dữ liệu thì sửa trang này trong cùng commit. */
+const SECTIONS: { title: string; body: string[] }[] = [
+  { title: "What the app reads", body: [
+    "You choose which tools to connect. With Gmail connected, the app reads your address and the email threads in your inbox, to show customer emails as tickets. It asks for read-only access.",
+    "With HubSpot, Slack or Jira connected, the app may read records there that relate to a ticket.",
+    "It never sends, edits or deletes anything in those tools.",
+  ] },
+  { title: "What is kept", body: [
+    "Emails are read when you open them and are not stored by this app.",
+    "A random session ID is kept in a cookie for 7 days, so your browser finds its own connections. There is no account and no password.",
+  ] },
+  { title: "Who else handles it", body: [
+    "Composio handles the sign-in to each tool, keeps the access token and passes the app's read requests to the tool. The app is hosted on Vercel.",
+    "Your data is not sold, used for advertising or used to train AI models.",
+    `${BRAND.name}'s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.`,
+  ] },
+  { title: "Removing access", body: [
+    "Disconnect a tool on the Sources page, or use Delete my data in the account menu to disconnect everything. Do this before clearing your cookies. You can also remove access from your Google Account under Security, third-party connections.",
+    "Questions go to the support email shown on Google's permission screen.",
+  ] },
+];
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto max-w-[680px] px-5 py-10">
+      <Link href="/" className="flex items-center gap-2 font-semibold text-[#0f1d3a]"><Logo className="size-6" />{BRAND.name}</Link>
+      <h1 className="mt-6 text-[26px] font-semibold text-[#0f1d3a]">Privacy policy</h1>
+      <p className="mt-1 text-[13px] text-neutral-600">Last updated 31 December 2026</p>
+      {SECTIONS.map((s) => (
+        <section key={s.title} className="mt-7">
+          <h2 className="text-[16px] font-semibold text-[#0f1d3a]">{s.title}</h2>
+          {s.body.map((p) => <p key={p} className="mt-2 leading-relaxed">{p}</p>)}
+        </section>
+      ))}
+    </main>
+  );
+}

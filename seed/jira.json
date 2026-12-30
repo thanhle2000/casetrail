@@ -1,0 +1,286 @@
+{
+  "projects": [
+    {
+      "name": "Order sync",
+      "key": "SYNC",
+      "issues": [
+        {
+          "key": "SYNC-318",
+          "issueType": "Task",
+          "summary": "Custom order limits are lost on release",
+          "description": "Priya Raman (Engineer): Custom order limits are lost on release\n\nEvery release resets customer order limits to the default of 60 a minute. Any limit we raise by hand is gone after the next deploy.\n\nPriority: Medium\nSprint: 24",
+          "status": "Done",
+          "created": "2026-12-02T11:05:00.000+0000",
+          "updated": "2026-12-18T14:32:00.000+0000",
+          "comments": [
+            {
+              "body": "Tom Beck (Engineering manager): Moving this to sprint 25. The billing migration needs the capacity this week. There is a manual workaround, so this can wait.",
+              "created": "2026-12-09T17:48:00.000+0000"
+            },
+            {
+              "body": "Priya Raman (Engineer): Status changed from In review to Done.\n\nMerged. Goes out with release 5.3.",
+              "created": "2026-12-18T14:32:00.000+0000"
+            }
+          ]
+        },
+        {
+          "key": "SYNC-301",
+          "issueType": "Task",
+          "summary": "Retry orders when the warehouse system is offline",
+          "description": "Priya Raman (Engineer): Orders are retried every five minutes for up to two hours.",
+          "status": "Done",
+          "created": "2026-10-05T09:00:00.000+0000",
+          "updated": "2026-10-20T16:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "SYNC-309",
+          "issueType": "Task",
+          "summary": "Show the last sync time on the dashboard",
+          "description": "Sam Ortiz (Engineer): Shops want to see when orders were last sent.",
+          "status": "Done",
+          "created": "2026-10-19T11:00:00.000+0000",
+          "updated": "2026-11-04T15:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "SYNC-322",
+          "issueType": "Task",
+          "summary": "Document the default order limit",
+          "description": "Hana Sato (Product manager): Public help page listing the default of 60 orders a minute and how to ask for more. Documentation only.",
+          "status": "Done",
+          "created": "2026-12-03T10:30:00.000+0000",
+          "updated": "2026-12-17T16:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "SYNC-331",
+          "issueType": "Task",
+          "summary": "Alert the team when orders are dropped by a limit",
+          "description": "Tom Beck (Engineering manager): Today nobody is told when orders are dropped. Send an alert to support-eng.",
+          "status": "In Progress",
+          "created": "2026-12-15T09:00:00.000+0000",
+          "updated": "2026-12-28T09:00:00.000+0000",
+          "comments": [
+            {
+              "body": "Sam Ortiz (Engineer): First version in review. Needs a threshold per account.",
+              "created": "2026-12-21T14:00:00.000+0000"
+            }
+          ]
+        },
+        {
+          "key": "SYNC-340",
+          "issueType": "Task",
+          "summary": "Split orders between two warehouses",
+          "description": "Hana Sato (Product manager): Shops with two warehouses want orders split by region or stock.",
+          "status": "To Do",
+          "created": "2026-11-03T10:00:00.000+0000",
+          "updated": "2026-11-03T10:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "SYNC-342",
+          "issueType": "Task",
+          "summary": "Resend selected orders from the dashboard",
+          "description": "Leo Farrant (Support): Support resends orders by script today. Make it a button.",
+          "status": "To Do",
+          "created": "2026-11-18T13:00:00.000+0000",
+          "updated": "2026-11-18T13:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "SYNC-345",
+          "issueType": "Task",
+          "summary": "Move order export off the main database",
+          "description": "Sam Ortiz (Engineer): Large exports are slow and compete with sync. Planned for sprint 26.",
+          "status": "To Do",
+          "created": "2026-12-22T11:00:00.000+0000",
+          "updated": "2026-12-22T11:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "SYNC-327",
+          "issueType": "Task",
+          "summary": "Report emails delayed when the queue backs up",
+          "description": "Sam Ortiz (Engineer): Add a second worker for report emails.",
+          "status": "Done",
+          "created": "2026-12-08T10:00:00.000+0000",
+          "updated": "2026-12-11T15:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "SYNC-348",
+          "issueType": "Task",
+          "summary": "Setup checklist for new shops",
+          "description": "Hana Sato (Product manager): Guide a new shop through connector, warehouse and labels.",
+          "status": "To Do",
+          "created": "2026-12-24T09:00:00.000+0000",
+          "updated": "2026-12-24T09:00:00.000+0000",
+          "comments": []
+        }
+      ]
+    },
+    {
+      "name": "Delivery labels",
+      "key": "LABEL",
+      "issues": [
+        {
+          "key": "LABEL-77",
+          "issueType": "Task",
+          "summary": "Two schools with one name get each other's labels",
+          "description": "Priya Raman (Engineer): Two schools are both called Oakhaven Primary. The import matches on name, so the first one wins every time.",
+          "status": "Done",
+          "created": "2026-12-09T15:30:00.000+0000",
+          "updated": "2026-12-16T16:05:00.000+0000",
+          "comments": [
+            {
+              "body": "Priya Raman (Engineer): Matching on school code is live for new imports. Existing records keep the old match until they are imported again.",
+              "created": "2026-12-16T16:05:00.000+0000"
+            }
+          ]
+        },
+        {
+          "key": "LABEL-70",
+          "issueType": "Task",
+          "summary": "Old logo stays on the label preview",
+          "description": "Priya Raman (Engineer): Preview uses a cached image after a new logo upload.",
+          "status": "Done",
+          "created": "2026-10-06T10:00:00.000+0000",
+          "updated": "2026-10-09T15:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "LABEL-74",
+          "issueType": "Task",
+          "summary": "Long street names are cut off on small labels",
+          "description": "Priya Raman (Engineer): Wrap the street line on 4 by 6 labels.",
+          "status": "Done",
+          "created": "2026-11-09T09:30:00.000+0000",
+          "updated": "2026-11-20T17:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "LABEL-76",
+          "issueType": "Task",
+          "summary": "Warn when an import has two columns with the same name",
+          "description": "Priya Raman (Engineer): The import silently takes the first one.",
+          "status": "To Do",
+          "created": "2026-11-05T15:00:00.000+0000",
+          "updated": "2026-11-05T15:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "LABEL-81",
+          "issueType": "Task",
+          "summary": "Re-import existing address lists so they match on the new code",
+          "description": "Priya Raman (Engineer): Existing records keep the old match until imported again. Unassigned.",
+          "status": "To Do",
+          "created": "2026-12-16T16:30:00.000+0000",
+          "updated": "2026-12-16T16:30:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "LABEL-83",
+          "issueType": "Task",
+          "summary": "Print packing slips together with labels",
+          "description": "Sam Ortiz (Engineer): One print job for the label and the slip.",
+          "status": "In Progress",
+          "created": "2026-12-18T10:00:00.000+0000",
+          "updated": "2026-12-28T10:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "LABEL-85",
+          "issueType": "Task",
+          "summary": "Preview a label before importing a full list",
+          "description": "Hana Sato (Product manager): Show one sample label from the uploaded file.",
+          "status": "To Do",
+          "created": "2026-12-22T14:00:00.000+0000",
+          "updated": "2026-12-22T14:00:00.000+0000",
+          "comments": []
+        }
+      ]
+    },
+    {
+      "name": "Billing and accounts",
+      "key": "BILL",
+      "issues": [
+        {
+          "key": "BILL-12",
+          "issueType": "Task",
+          "summary": "Invoice PDF shows the purchase order number",
+          "description": "Owen Hale (Billing): Finance teams need it to pay.",
+          "status": "Done",
+          "created": "2026-10-12T09:00:00.000+0000",
+          "updated": "2026-10-30T16:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "BILL-18",
+          "issueType": "Task",
+          "summary": "Send invoices to more than one address",
+          "description": "Owen Hale (Billing): Allow up to three billing recipients.",
+          "status": "Done",
+          "created": "2026-11-02T11:00:00.000+0000",
+          "updated": "2026-11-13T15:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "BILL-21",
+          "issueType": "Task",
+          "summary": "Record agreed seat caps on the account",
+          "description": "Owen Hale (Billing): Agreed caps live in email and are not used by invoicing. Add a cap field that invoicing respects.",
+          "status": "In Progress",
+          "created": "2026-11-17T10:30:00.000+0000",
+          "updated": "2026-12-28T11:00:00.000+0000",
+          "comments": [
+            {
+              "body": "Tom Beck (Engineering manager): Waiting for the billing migration to finish first.",
+              "created": "2026-12-09T09:00:00.000+0000"
+            }
+          ]
+        },
+        {
+          "key": "BILL-24",
+          "issueType": "Task",
+          "summary": "Migrate billing to the new invoicing service",
+          "description": "Tom Beck (Engineering manager): Move all accounts before the January invoice run.",
+          "status": "In Progress",
+          "created": "2026-11-23T09:00:00.000+0000",
+          "updated": "2026-12-23T17:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "BILL-27",
+          "issueType": "Task",
+          "summary": "Let admins update the billing address themselves",
+          "description": "Hana Sato (Product manager): Today support changes it by hand.",
+          "status": "To Do",
+          "created": "2026-12-10T14:00:00.000+0000",
+          "updated": "2026-12-10T14:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "BILL-15",
+          "issueType": "Task",
+          "summary": "Show seats in use on the billing page",
+          "description": "Owen Hale (Billing): Admins cannot see how many seats they use.",
+          "status": "Done",
+          "created": "2026-10-20T09:00:00.000+0000",
+          "updated": "2026-10-28T12:00:00.000+0000",
+          "comments": []
+        },
+        {
+          "key": "BILL-30",
+          "issueType": "Task",
+          "summary": "Email admins before an invoice changes by more than ten percent",
+          "description": "Owen Hale (Billing): Avoid surprise invoices.",
+          "status": "To Do",
+          "created": "2026-12-18T11:00:00.000+0000",
+          "updated": "2026-12-18T11:00:00.000+0000",
+          "comments": []
+        }
+      ]
+    }
+  ]
+}
