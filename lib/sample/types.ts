@@ -22,7 +22,10 @@ export type Rec = {
   role: string;
   /** Giờ địa phương, YYYY-MM-DDTHH:mm */
   at: string;
-  internal: boolean;
+  /** Bỏ trống khi không biết khách đã thấy hay chưa */
+  internal?: boolean;
+  /** Mở bản ghi ở nền tảng gốc */
+  url?: string;
   /** Điều đã xảy ra, viết bằng lời thường */
   event: string;
   body: string;

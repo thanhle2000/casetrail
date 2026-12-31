@@ -5,9 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import { notify } from "@/components/ui/toast";
-import { Check, ChevronDown, ChevronRight, Copy } from "@/components/icons";
+import { Check, Copy } from "@/components/icons";
 import { SourceIcon } from "@/components/source-icon";
-import { usePreview } from "@/components/preview-store";
 import { SOURCES, SOURCE_IDS, type Case, type Claim, type PromiseState, type Rec, type SourceId } from "@/lib/sample/types";
 import { longDay, time } from "@/lib/sample/format";
 import { Cites, useEvidence } from "./cite";
@@ -137,10 +136,9 @@ export function Promises({ c }: { c: Case }) {
   );
 }
 
-export function Reply({ c }: { c: Case }) {
-  const { cases, patchCase } = usePreview();
+export function Reply({ c, draft, onDraft }: { c: Case; draft?: string | null; onDraft: (text: string | null) => void }) {
   const { records } = useEvidence();
-  const text = cases[c.id].draft ?? c.reply;
+  const text = draft ?? c.reply;
   const edited = text !== c.reply;
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -151,10 +149,10 @@ export function Reply({ c }: { c: Case }) {
     <div>
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 flex-1 basis-[220px] text-neutral-700">A draft suggested by AI for {c.contact}. Nothing is sent from here: copy it and reply from your mailbox.</p>
-        {edited && <Button variant="ghost" onClick={() => patchCase(c.id, { draft: null })}>Restore the draft</Button>}
+        {edited && <Button variant="ghost" onClick={() => onDraft(null)}>Restore the draft</Button>}
         <Button onClick={copy} className="min-w-[108px]">{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy reply"}</Button>
       </div>
-      <Textarea aria-label="Suggested reply to the customer" value={text} onChange={(e) => patchCase(c.id, { draft: e.target.value })} className="mt-3 field-sizing-content min-h-[260px] resize-y bg-white p-4 text-[14px] leading-relaxed md:text-[14px]" />
+      <Textarea aria-label="Suggested reply to the customer" value={text} onChange={(e) => onDraft(e.target.value)} className="mt-3 field-sizing-content min-h-[260px] resize-y bg-white p-4 text-[14px] leading-relaxed md:text-[14px]" />
       <div className="mt-6 grid gap-7 sm:grid-cols-2">
         <section>
           <H>What the draft states</H>
@@ -174,71 +172,3 @@ export function Reply({ c }: { c: Case }) {
   );
 }
 
-export function Records({ c, onRerun, onFind }: { c: Case; onRerun: () => void; onFind: () => void }) {
-  const { cases, patchCase, sources, scene } = usePreview();
-  const { select, selected } = useEvidence();
-  const st = cases[c.id];
-  /** Nguồn đang thu gọn; mặc định mở hết. */
-  const [folded, setFolded] = useState<SourceId[]>([]);
-  const changed = [...st.pendingExcluded].sort().join() !== [...st.excluded].sort().join();
-  const toggle = (id: string) => patchCase(c.id, { pendingExcluded: st.pendingExcluded.includes(id) ? st.pendingExcluded.filter((x) => x !== id) : [...st.pendingExcluded, id] });
-  return (
-    <div>
-      {changed && (
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-lg bg-[#e8f3ff] px-4 py-3">
-          <p className="flex-1 basis-[200px] text-[#0f1d3a]">You changed the evidence. The findings are still based on the earlier set.</p>
-          <Button onClick={onRerun} disabled={scene === "limit"}>Investigate again</Button>
-        </div>
-      )}
-      <div className="space-y-6">
-        {c.searches.map((s) => {
-          const rows = c.records.filter((r) => r.source === s.source);
-          const open = !folded.includes(s.source);
-          const heading = (
-            <>
-              <span className="self-center"><SourceIcon source={s.source} size={15} /></span>
-              <H>{SOURCES[s.source].name}</H>
-              <span className="ml-auto text-[13px] text-neutral-600 tabular-nums">{s.failed || sources[s.source] === "off" ? "Not searched" : `${s.found} found, ${rows.length} relevant`}</span>
-            </>
-          );
-          const chevron = "size-4 shrink-0 self-center text-neutral-500";
-          return (
-            <section key={s.source}>
-              {rows.length > 0 ? (
-                <button type="button" aria-expanded={open} onClick={() => setFolded((v) => (open ? [...v, s.source] : v.filter((x) => x !== s.source)))} className="flex w-full flex-wrap items-baseline gap-x-2 rounded-md text-left outline-none focus-visible:ring-3">
-                  {open ? <ChevronDown className={chevron} /> : <ChevronRight className={chevron} />}
-                  {heading}
-                </button>
-              ) : (
-                <div className="flex flex-wrap items-baseline gap-x-2"><span aria-hidden className="size-4 shrink-0" />{heading}</div>
-              )}
-              <p className="mt-0.5 pl-6 text-[13px] text-neutral-600">{s.query}</p>
-              {s.failed && <p className="mt-2 text-[13px] text-[#b42318]">{s.failed}. The findings may be missing internal messages. <button onClick={onRerun} className="font-medium text-[#0b68cb] underline underline-offset-4">Try again</button></p>}
-              {rows.length > 0 && open && (
-                <ul className="mt-2 divide-y divide-[#e3eaf2] border-y border-[#e3eaf2]">
-                  {rows.map((r) => {
-                    const out = st.pendingExcluded.includes(r.id);
-                    return (
-                      <li key={r.id} className={`flex items-center gap-2 ${selected === r.id ? "bg-[#e8f3ff]" : ""}`}>
-                        <button onClick={() => select(r.id)} disabled={st.excluded.includes(r.id)} className="min-w-0 flex-1 px-2 py-2 text-left outline-none focus-visible:ring-3">
-                          <span className={`block truncate ${out ? "text-neutral-500 line-through" : ""}`}>{r.event}</span>
-                          <span className="block truncate text-[12.5px] text-neutral-600">{r.ref}, {longDay(r.at)}</span>
-                        </button>
-                        <Button variant="ghost" size="sm" onClick={() => toggle(r.id)} aria-label={`${out ? "Include" : "Leave out"}: ${r.event}`}>{out ? "Include" : "Leave out"}</Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
-      <section className="mt-7">
-        <H>Something missing?</H>
-        <p className="mt-0.5 text-[13px] text-neutral-600">Tell the assistant what you expected to see, and let it look for it.</p>
-        <Button variant="outline" onClick={onFind} className="mt-2 bg-white">Ask AI to find it</Button>
-      </section>
-    </div>
-  );
-}

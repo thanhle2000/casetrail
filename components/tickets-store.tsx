@@ -1,12 +1,35 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { loadTickets, setTicketClosed } from "@/app/(app)/ticket-actions";
 import { notify } from "@/components/ui/toast";
 import type { Ticket, TicketPage } from "@/lib/tickets";
+import type { Analysis, SearchEvent, SourceResult } from "@/lib/investigation";
+import { SOURCE_IDS, type SourceId } from "@/lib/sample/types";
 
 type State = { state: "loading" } | TicketPage;
+/** Một lượt tìm của một ticket. Chỉ nằm trong bộ nhớ trình duyệt, tải lại trang là mất. */
+export type Run = { status: "running" | "done"; customer: string | null; queries: Record<SourceId, string> | null; sources: Record<SourceId, SourceResult>; analysing?: boolean; analysis?: Analysis; analysisError?: "limit" | "unavailable"; draft?: string | null };
+
+/** Giờ ISO thành giờ địa phương dạng `YYYY-MM-DDTHH:mm` mà các thành phần dẫn chứng dùng. */
+const local = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const localise = (a: Analysis): Analysis => ({ ...a, records: a.records.map((r) => ({ ...r, at: local(r.at) })), incidents: a.incidents.map((i) => ({ ...i, at: local(i.at) })) });
+
+const REASONS = {
+  limit: ["Today's searches are used up", "Try again tomorrow."],
+  ticket: ["The email couldn't be read", "Check that Gmail is still connected, then try again."],
+  unavailable: ["The search couldn't run", "Nothing was changed. Try again in a moment."],
+} as const;
+
+const blank = (): Run => ({ status: "running", customer: null, queries: null, sources: Object.fromEntries(SOURCE_IDS.map((s) => [s, { state: "searching", checked: 0, records: [] }])) as unknown as Run["sources"] });
+
 type Store = {
+  runs: Record<string, Run>;
+  investigate: (id: string) => void;
+  /** Dừng lượt đang chạy hoặc xóa kết quả của một ticket */
+  forget: (id: string) => void;
+  /** Bản nháp người dùng đã sửa; `null` là về bản AI đề xuất */
+  setDraft: (id: string, draft: string | null) => void;
   state: State["state"];
   mailbox: string | null;
   tickets: Ticket[];
@@ -32,6 +55,63 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<State>({ state: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
+  const [runs, setRuns] = useState<Record<string, Run>>({});
+  const aborts = useRef(new Map<string, AbortController>());
+  /** Kết quả trước đó của ticket đang điều tra lại, để trả về khi lượt mới hỏng hoặc bị dừng. */
+  const kept = useRef(new Map<string, Run>());
+
+  const restore = (id: string) => setRuns((all) => {
+    const next = { ...all };
+    const before = kept.current.get(id);
+    if (before) next[id] = before; else delete next[id];
+    return next;
+  });
+
+  const investigate = async (id: string) => {
+    if (aborts.current.has(id)) return;
+    const abort = new AbortController();
+    aborts.current.set(id, abort);
+    if (runs[id]?.status === "done") kept.current.set(id, runs[id]); else kept.current.delete(id);
+    setRuns((all) => ({ ...all, [id]: blank() }));
+    const patch = (f: (r: Run) => Run) => setRuns((all) => (all[id] ? { ...all, [id]: f(all[id]) } : all));
+    let ended = false;
+    try {
+      const res = await fetch("/api/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }), signal: abort.signal });
+      if (!res.ok || !res.body) throw new Error("search failed");
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (let rest = ""; ; ) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const lines = (rest + value).split("\n");
+        rest = lines.pop() ?? "";
+        for (const line of lines.filter(Boolean)) {
+          const e = JSON.parse(line) as SearchEvent;
+          if (e.type === "start") patch((r) => ({ ...r, customer: e.customer, queries: e.queries }));
+          else if (e.type === "source") patch((r) => ({ ...r, sources: { ...r.sources, [e.source]: e.result } }));
+          else if (e.type === "analysing") patch((r) => ({ ...r, analysing: true }));
+          else if (e.type === "analysis") patch((r) => ({ ...r, analysis: localise(e.analysis) }));
+          else if (e.type === "analysis-error") patch((r) => ({ ...r, analysisError: e.reason }));
+          else if (e.type === "done") { ended = true; patch((r) => ({ ...r, status: "done" })); }
+          else { ended = true; restore(id); notify.error(REASONS[e.reason][0], REASONS[e.reason][1]); }
+        }
+      }
+      if (!ended) throw new Error("search ended early");
+    } catch {
+      if (!abort.signal.aborted) { restore(id); notify.error(REASONS.unavailable[0], REASONS.unavailable[1]); }
+    }
+    if (aborts.current.get(id) === abort) aborts.current.delete(id);
+  };
+
+  const forget = (id: string) => {
+    const running = aborts.current.get(id);
+    running?.abort();
+    aborts.current.delete(id);
+    if (!running) kept.current.delete(id);
+    restore(id);
+  };
+
+  const setDraft = (id: string, draft: string | null) => setRuns((all) => (all[id] ? { ...all, [id]: { ...all[id], draft } } : all));
+
   const first = useCallback(() => { fetchPage().then((r) => setData(r.state === "ready" ? { ...r, tickets: newestFirst(r.tickets) } : r)); }, []);
   useEffect(first, [first]);
 
@@ -60,12 +140,22 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       tickets: data.state === "ready" ? data.tickets : [],
       more: data.state === "ready" && !!data.next,
       closed: data.state === "ready" ? data.closed : [],
+      runs,
+      investigate,
+      forget,
+      setDraft,
       saving,
       setClosed,
       loadingMore,
       reload: () => { setData({ state: "loading" }); first(); },
       loadMore,
-      clear: () => setData({ state: "off" }),
+      clear: () => {
+        aborts.current.forEach((a) => a.abort());
+        aborts.current.clear();
+        kept.current.clear();
+        setRuns({});
+        setData({ state: "off" });
+      },
     }}>{children}</Ctx.Provider>
   );
 }

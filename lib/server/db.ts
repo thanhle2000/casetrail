@@ -40,3 +40,13 @@ export async function deleteStored() {
   await rest(`closed_tickets?${account()}`, { method: "DELETE" });
   await rest(`investigations?${account()}`, { method: "DELETE" });
 }
+
+export async function addUsage(scope: string, tokens: number, cost: number) {
+  await rest("rpc/add_usage", { method: "POST", body: JSON.stringify({ p_scope: scope, p_tokens: tokens, p_cost: cost }) });
+}
+
+/** Trừ một lượt trong ngày; `false` là đã hết. Hàm trong DB kiểm và cộng trong một lệnh. */
+export async function takeRun(scope: string, limit: number): Promise<boolean> {
+  const res = await rest("rpc/take_run", { method: "POST", body: JSON.stringify({ p_scope: scope, p_limit: limit }) });
+  return (await res.json()) === true;
+}

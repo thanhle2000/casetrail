@@ -47,6 +47,7 @@ Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng t�
 
 ## 4. Đang làm
 
+- 31/12 (việc của 02/01, làm sớm): tìm lịch sử liên quan và bước AI (DeepSeek Flash, chủ dự án chọn) chạy ở máy chủ dự án, chưa commit. Còn: lưu kết quả, bản lưu khi nguồn hỏng, hai biến `OPENROUTER_*` trên Vercel.
 - 31/12: đã tạo project Supabase `casetrail` và bốn bảng (RLS, trần lượt, tự xóa). Đóng / mở lại ticket đã chạy ở máy chủ dự án. Còn: `SUPABASE_SECRET_KEY` trên Vercel; lưu kết quả điều tra.
 
 - US-01 đến US-05: chủ dự án duyệt kế hoạch 30/12/2026, đang làm việc ngày 30/12: đã có repo công khai và bản giao diện tại https://casetrail.vercel.app (tự deploy khi push `main`); còn nối thử bốn nguồn (Gmail, HubSpot, Slack, Jira). Dữ liệu demo sinh bằng `node scripts/seed.mjs` vào `seed/`; theo hồ sơ [demo](demo.md) đã duyệt 30/12; Slack (57 tin, workspace Tidewire) và Jira (24 issue) và HubSpot (22 ticket) đã nhập; Gmail chờ hộp demo. 31/12: trang Sources nối, ngắt, xóa thật (đã thử tới trang đăng nhập Google, chưa cấp quyền tài khoản nào); màn ticket đã viết phần đọc Gmail nhưng **chưa chạy với hộp thư thật nào**; còn: hộp Gmail demo, đặt biến Composio trên Vercel, xác minh callback, trần số lượt nối, tự xóa kết nối sau 7 ngày. Đề xuất nằm trong [dieu-tra](specs/dieu-tra.md).

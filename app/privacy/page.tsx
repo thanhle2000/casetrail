@@ -10,12 +10,13 @@ const SECTIONS: { title: string; body: string[] }[] = [
   { title: "What the app reads", body: [
     "This app has one shared account, with no sign-in. Whatever is connected to it, including emails, can be seen by anyone who opens the app, until it is disconnected. Use test accounts only.",
     "You choose which tools to connect. With Gmail connected, the app reads your address and the email threads in your inbox, to show customer emails as tickets. It asks for read-only access.",
-    "With HubSpot, Slack or Jira connected, the app may read records there that relate to a ticket.",
+    "With HubSpot, Slack or Jira connected, pressing Investigate makes the app read recent records there (tickets, notes, public channel messages, issues) and other emails in the inbox, and show the ones that look related. Those records, the ticket's emails and recent Jira issues are then sent to an AI model through OpenRouter, only to providers that do not keep or train on the data. This app does not store them.",
     "It never sends, edits or deletes anything in those tools.",
   ] },
   { title: "What is kept", body: [
     "Emails are read when you open them and are not stored by this app.",
     "When a ticket is closed, its thread ID and the mailbox address are kept for 7 days, so it stays closed. No email content is saved.",
+    "Search results stay in your browser tab and are gone when you reload. The app keeps only daily totals: how many searches and AI runs, and what they cost.",
     "A connection stays until someone disconnects it. There is no password.",
   ] },
   { title: "Who else handles it", body: [

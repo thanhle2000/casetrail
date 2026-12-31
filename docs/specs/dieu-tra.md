@@ -116,6 +116,25 @@ Chạy mỗi model ứng viên nhiều lần trên vụ mẫu có đáp án, l�
 
 **Rủi ro:** chưa thử kết nối nào. Thử đọc Gmail và Slack qua Composio trước tiên. Gmail xếp quyền đọc thư là quyền hạn chế (app công khai phải qua xét duyệt); Outlook của công ty có thể cần quản trị viên duyệt. Quyền mặc định của Composio rộng hơn mức cần (Gmail toàn hộp thư, Zendesk có quyền ghi), cần kiểm xem thu hẹp được không.
 
+## Tìm liên quan (đã làm 31/12/2026)
+
+- Nút **Investigate** gọi `POST /api/search` (chỉ nhận từ chính trang app), trả từng dòng JSON để hiện tiến độ từng nguồn. Trần **50 lượt mỗi ngày cho cả app** (số tạm, bảng `usage_counters`); không đọc được DB thì không chạy.
+- **Khách** lấy theo thứ tự: tên miền người gửi; tên miền trong danh bạ HubSpot xuất hiện trong thư; tên công ty ở dòng chữ ký "Tên, Công ty".
+- **Giữ bản ghi** khi nhắc tên khách (tối đa 30 mỗi nguồn), hoặc trùng ít nhất hai từ chính của thư (tối đa 8, ưu tiên trùng nhiều). Mỗi dòng ghi lý do. Chỉ lệnh GET: Gmail (thư khác), HubSpot (ticket, note, contact), Slack (200 tin mỗi kênh công khai đã tham gia, tối đa 15 kênh), Jira (100 issue mới nhất).
+- **Màn kết quả:** năm tab của thiết kế, mở ở "Sources searched"; bấm một dòng xem bản gốc và mở ở nền tảng gốc. Khung chat, "Leave out" và "Ask AI to find it" báo chưa làm. Kết quả chỉ nằm trong trình duyệt, tải lại là mất; chưa lưu vào DB.
+- **Chưa làm:** bản lưu khi nguồn hỏng (NFR-5 phần sau); người dùng thêm, bỏ mục.
+- **Hạn chế đã thấy:** issue Jira gần như không ghi tên khách nên khớp bằng từ khóa bỏ sót `SYNC-318` (nguyên nhân gốc vụ Pellworth). Bước AI phải được đọc **mọi** issue Jira, không chỉ phần đã lọc.
+
+## Bước AI (đã làm 31/12/2026)
+
+- Chạy ngay sau bước tìm, trong cùng yêu cầu `/api/search`. Model do chủ dự án chọn: DeepSeek Flash (`OPENROUTER_MODEL`, bản đang dùng `deepseek/deepseek-v4.1-flash-1214`), gọi với `zdr`, `data_collection: deny`; model không có công cụ nào.
+- **Đầu vào:** thư của ticket, bản ghi liên quan, và **mọi** issue Jira (tối đa 150.000 ký tự, mỗi bản ghi 2.000). Mỗi bản ghi bọc trong thẻ có mã ngẫu nhiên, dặn là dữ liệu không tin cậy.
+- **Kiểm ở máy chủ:** câu trích phải có nguyên văn trong bản gốc (bỏ qua khoảng trắng, hoa thường, kiểu dấu nháy), không thì loại. Nguyên nhân, suy luận, mâu thuẫn, lời hứa, mốc không còn câu trích nào thì bị gỡ; không còn nguyên nhân thì ghi "The records don't show what caused this."; lời hứa không có bằng chứng kết quả thì là "No record". Câu kết luận đầu trang và bản nháp là chữ của model, **không kiểm được từng ý**; bản nháp kèm danh sách "What the draft states" có dẫn chứng.
+- **Trần:** 30 lượt AI mỗi ngày cho cả app (số tạm), khóa OpenRouter giới hạn 2 USD. Token và chi phí cộng vào `usage_counters` qua `add_usage`. Hết lượt hoặc AI lỗi thì vẫn hiện "Sources searched" và nói rõ.
+- **Giao diện:** Findings, Timeline, Promises, Suggested reply dùng thành phần đã thiết kế; bấm dẫn chứng mở bản gốc, tô câu trích, có link mở ở nền tảng gốc. Bản nháp sửa, khôi phục, sao chép được; app không gửi.
+- **Đã thử** (dữ liệu demo, máy chủ dự án): vụ Pellworth khoảng 50 giây, 12.000 token, 0,0018 USD; ra đúng nguyên nhân (giới hạn 60 đơn/phút bị đặt lại sau mỗi lần phát hành).
+- **Chưa làm:** lưu kết quả (FR-8); bảng điểm so model; thử thư cài câu lệnh (AC-4); chat.
+
 ## Ghi chú tra cứu Composio (30/12/2026)
 
 Đọc từ tài liệu, **chưa thử kết nối nào**.
