@@ -20,6 +20,8 @@ const DAILY_AI = 30;
 
 const STOP = new Set(("about after again also been before being both call check correct could does done each email from good have hello here into just latest like make march april made more morning much need never next only other over please received review said same send sent show since some still stay such team than thank thanks that their them then there these they thing this those told today until very want week were what when where which while will with would your yours month year yesterday tomorrow regards best dear waiting hello thanks kind cheers").split(" "));
 
+/** Từ thường gặp trong câu nhờ tìm, không giúp gì cho việc tìm. */
+const ASKING = new Set("find look search show the and for was did any can you about that there record records message ticket issue email".split(" "));
 const stem = (w: string) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w);
 const words = (text: string) => (text.toLowerCase().replace(/\b[a-z]+n['’]t\b/g, " ").match(/[a-z]{4,}/g) ?? []).filter((w) => !STOP.has(w)).map(stem);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -30,7 +32,7 @@ const company = (email: string) => {
 };
 const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-type Terms = { customer: string | null; topic: string[]; sender: string };
+type Terms = { customer: string | null; topic: string[]; sender: string; query?: string };
 type Candidate = Omit<FoundRecord, "why"> & { named?: boolean };
 type Get = <T>(url: string) => Promise<T>;
 
@@ -48,6 +50,8 @@ function related(list: Candidate[], t: Terms): FoundRecord[] {
   const best = topic.sort((a, b) => b.score - a.score).slice(0, MAX_TOPIC).map(({ score, ...r }) => (void score, r));
   return [...named.slice(0, MAX_NAMED), ...best].sort((a, b) => a.at.localeCompare(b.at));
 }
+
+const asFound = (list: Candidate[]): FoundRecord[] => list.map(({ named, ...c }) => (void named, { ...c, why: "Cited by the analysis" }));
 
 type HsObject = { id: string; url?: string; properties: Record<string, string | null>; associations?: Record<string, { results: { id: string }[] }> };
 async function hsList(get: Get, path: string) {
@@ -80,7 +84,7 @@ async function hubspot(get: Get, t: Terms, contacts: Promise<HsObject[]>) {
       named: !!t.customer && company(who?.email ?? "") === t.customer,
     };
   });
-  return { checked: list.length, records: related(list, t) };
+  return { checked: list.length, records: related(list, t), all: asFound(list) };
 }
 
 async function slack(get: Get, t: Terms) {
@@ -101,7 +105,7 @@ async function slack(get: Get, t: Terms) {
     }));
   }));
   const list = lists.flat();
-  return { checked: list.length, records: related(list, t) };
+  return { checked: list.length, records: related(list, t), all: asFound(list) };
 }
 
 /** Chữ trong định dạng tài liệu của Jira. */
@@ -121,13 +125,13 @@ async function jira(get: Get, t: Terms) {
     url: `${site.url}/browse/${key}`,
   }));
   // `all`: issue hiếm khi ghi tên khách nên bước AI đọc mọi issue, không chỉ phần đã lọc.
-  return { checked: list.length, records: related(list, t), all: list.map(({ named, ...c }) => (void named, { ...c, why: "Cited by the analysis" })) };
+  return { checked: list.length, records: related(list, t), all: asFound(list) };
 }
 
 type GmailPart = { mimeType?: string; headers?: { name: string; value: string }[] };
 /** Thư cũ liên quan trong hộp thư, cộng chính chuỗi của ticket. */
 async function gmail(get: Get, t: Terms, id: string, own: FoundRecord[]) {
-  const q = new URLSearchParams({ q: t.customer ? `"${t.customer}"` : `from:${t.sender.replace(/[^a-z0-9.@_+-]/gi, "")}`, maxResults: "10" });
+  const q = new URLSearchParams({ q: t.query ?? (t.customer ? `"${t.customer}"` : `from:${t.sender.replace(/[^a-z0-9.@_+-]/gi, "")}`), maxResults: "10" });
   const API = "https://gmail.googleapis.com/gmail/v1/users/me";
   const found = await get<{ threads?: { id: string }[] }>(`${API}/threads?${q}`);
   type T = { id: string; messages: { id: string; internalDate: string; snippet?: string; payload?: GmailPart }[] };
@@ -139,20 +143,57 @@ async function gmail(get: Get, t: Terms, id: string, own: FoundRecord[]) {
     const text = (m.snippet ?? "").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
     return [{ id: `gmail:${m.id}`, source: "gmail", ref: "Email", author: h("from").replace(/<[^>]*>/, "").replace(/"/g, "").trim().slice(0, 120), at: new Date(Number(m.internalDate)).toISOString(), title: h("subject").slice(0, 300), body: clip(text), url: `https://mail.google.com/mail/u/0/#all/${tid}` }];
   });
-  return { checked: list.length + own.length, records: [...related(list, t), ...own].sort((a, b) => a.at.localeCompare(b.at)) };
+  return { checked: list.length + own.length, records: [...related(list, t), ...own].sort((a, b) => a.at.localeCompare(b.at)), all: asFound(list) };
 }
 
-/** Chạy tìm kiếm, gửi kết quả từng nguồn ngay khi xong. */
-export async function search(id: string, send: (e: SearchEvent) => void, signal: AbortSignal) {
-  const ticket = await thread(id);
-  if (ticket.state !== "ready" || !ticket.mails.length) return send({ type: "error", reason: "ticket" });
-
+/** Lệnh đọc của từng nguồn đang nối. */
+async function connected() {
   const mine = await accounts(USER_ID);
   const link = (s: SourceId) => {
     const active = mine.find((a) => a.source === s && a.status === "ACTIVE");
     return active ? (<T,>(url: string) => read<T>(USER_ID, active.id, url)) as Get : null;
   };
-  const get = Object.fromEntries(SOURCE_IDS.map((s) => [s, link(s)])) as Record<SourceId, Get | null>;
+  return { mine, get: Object.fromEntries(SOURCE_IDS.map((s) => [s, link(s)])) as Record<SourceId, Get | null> };
+}
+
+/** Tìm đúng các từ người dùng gõ ở bốn nguồn, trả về những bản ghi trùng nhiều từ nhất. */
+export async function lookup(question: string): Promise<{ records: FoundRecord[]; failed: SourceId[] }> {
+  const terms = [...new Set((question.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}-]{2,}/gu) ?? []).filter((w) => !STOP.has(w) && !ASKING.has(w)))].slice(0, 8);
+  if (!terms.length) return { records: [], failed: [] };
+  // Dấu ngoặc nhọn của Gmail nghĩa là "một trong các từ".
+  const t: Terms = { customer: null, topic: [], sender: "", query: `{${terms.join(" ")}}` };
+  const { get } = await connected();
+  const run: Record<SourceId, (g: Get) => Promise<{ all: FoundRecord[] }>> = {
+    gmail: (g) => gmail(g, t, "", []),
+    hubspot: (g) => hubspot(g, t, hsList(g, "contacts?properties=email,firstname,lastname")),
+    slack: (g) => slack(g, t),
+    jira: (g) => jira(g, t),
+  };
+  const failed: SourceId[] = [];
+  const all = await Promise.all(SOURCE_IDS.map(async (s) => {
+    const g = get[s];
+    if (!g) return failed.push(s), [];
+    try {
+      return (await run[s](g)).all;
+    } catch (e) {
+      console.error(`find: ${s} failed:`, e instanceof Error ? e.message : "unknown");
+      return failed.push(s), [];
+    }
+  }));
+  const scored = all.flat().map((r) => {
+    const text = `${r.ref} ${r.title} ${r.body} ${r.author}`.toLowerCase();
+    return { r, score: terms.filter((w) => text.includes(w)).length };
+  }).filter((x) => x.score > 0);
+  const records = scored.sort((a, b) => b.score - a.score || b.r.at.localeCompare(a.r.at)).slice(0, 8).map((x) => ({ ...x.r, why: "Has the words you asked for" }));
+  return { records, failed };
+}
+
+/** Chạy tìm kiếm, gửi kết quả từng nguồn ngay khi xong. */
+export async function search(id: string, send: (e: SearchEvent) => void, signal: AbortSignal, exclude: string[] = []) {
+  const ticket = await thread(id);
+  if (ticket.state !== "ready" || !ticket.mails.length) return send({ type: "error", reason: "ticket" });
+
+  const { mine, get } = await connected();
 
   const contacts = get.hubspot ? hsList(get.hubspot, "contacts?properties=email,firstname,lastname") : Promise.resolve([]);
   const first = ticket.mails[0];
@@ -176,9 +217,9 @@ export async function search(id: string, send: (e: SearchEvent) => void, signal:
   const results = {} as Record<SourceId, SourceResult>;
   let issues: FoundRecord[] = [];
   const run: Record<SourceId, (g: Get) => Promise<{ checked: number; records: FoundRecord[] }>> = {
-    gmail: (g) => gmail(g, t, id, own),
-    hubspot: (g) => hubspot(g, t, contacts),
-    slack: (g) => slack(g, t),
+    gmail: async (g) => { const { all, ...found } = await gmail(g, t, id, own); void all; return found; },
+    hubspot: async (g) => { const { all, ...found } = await hubspot(g, t, contacts); void all; return found; },
+    slack: async (g) => { const { all, ...found } = await slack(g, t); void all; return found; },
     jira: async (g) => {
       const { all, ...found } = await jira(g, t);
       issues = all;
@@ -201,14 +242,14 @@ export async function search(id: string, send: (e: SearchEvent) => void, signal:
     send({ type: "source", source, result });
   }));
 
-  const analysis = await conclude(results, own, issues, send);
+  const analysis = await conclude(results, own, issues, new Set(exclude), send);
   // Người dùng đã bấm Stop thì không lưu.
   if (analysis && !signal.aborted) {
     const sources = Object.fromEntries(SOURCE_IDS.map((s) => [s, { state: results[s].state, checked: results[s].checked, related: results[s].records.length }])) as Saved["sources"];
     // Chỉ lưu câu được trích: nội dung đầy đủ của bản ghi ở lại nền tảng gốc.
     const kept = { ...analysis, records: analysis.records.map((r) => ({ ...r, body: r.quote })) };
     try {
-      send({ type: "saved", at: await saveInvestigation(id, { customer: customer && title(customer), queries, sources, analysis: kept }) });
+      send({ type: "saved", at: await saveInvestigation(id, { customer: customer && title(customer), queries, sources, analysis: kept, excluded: exclude }) });
     } catch (e) {
       console.error("search: saving failed:", e instanceof Error ? e.message : "unknown");
       send({ type: "saved", at: null });
@@ -217,13 +258,13 @@ export async function search(id: string, send: (e: SearchEvent) => void, signal:
   send({ type: "done" });
 }
 
-async function conclude(results: Record<SourceId, SourceResult>, own: FoundRecord[], issues: FoundRecord[], send: (e: SearchEvent) => void) {
+async function conclude(results: Record<SourceId, SourceResult>, own: FoundRecord[], issues: FoundRecord[], out: Set<string>, send: (e: SearchEvent) => void) {
   try {
     if (!(await takeRun("investigate", DAILY_AI))) return send({ type: "analysis-error", reason: "limit" });
     send({ type: "analysing" });
     // Thư của ticket đứng đầu, rồi bản ghi liên quan, rồi các issue còn lại: hết chỗ thì bỏ từ cuối.
     const found = SOURCE_IDS.flatMap((s) => results[s].records);
-    const records = [...new Map([...own, ...found, ...issues].map((r) => [r.id, r] as const).reverse()).values()].reverse();
+    const records = [...new Map([...own, ...found, ...issues].map((r) => [r.id, r] as const).reverse()).values()].reverse().filter((r) => !out.has(r.id));
     const { analysis, used } = await analyze(records);
     await addUsage("investigate", used.tokens, used.cost).catch(() => {});
     const listed = new Set(results.jira.records.map((r) => r.id));

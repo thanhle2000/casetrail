@@ -1,15 +1,15 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { loadInvestigation, loadTickets, removeInvestigation, setTicketClosed } from "@/app/(app)/ticket-actions";
+import { loadInvestigated, loadInvestigation, loadTickets, removeInvestigation, setTicketClosed } from "@/app/(app)/ticket-actions";
 import { notify } from "@/components/ui/toast";
 import type { Ticket, TicketPage } from "@/lib/tickets";
-import type { Analysis, SearchEvent, SourceResult } from "@/lib/investigation";
-import { SOURCE_IDS, type SourceId } from "@/lib/sample/types";
+import type { Analysis, ChatReply, SearchEvent, SourceResult } from "@/lib/investigation";
+import { SOURCE_IDS, type Rec, type SourceId } from "@/lib/sample/types";
 
 type State = { state: "loading" } | TicketPage;
 /** Một lượt tìm của một ticket. Chỉ nằm trong bộ nhớ trình duyệt, tải lại trang là mất. */
-export type Run = { status: "running" | "done"; customer: string | null; queries: Record<SourceId, string> | null; sources: Record<SourceId, SourceResult>; analysing?: boolean; analysis?: Analysis; analysisError?: "limit" | "unavailable"; draft?: string | null; savedAt?: string; /** Đang xem bản đọc lại từ DB */ reopened?: boolean };
+export type Run = { status: "running" | "done"; customer: string | null; queries: Record<SourceId, string> | null; sources: Record<SourceId, SourceResult>; analysing?: boolean; analysis?: Analysis; analysisError?: "limit" | "unavailable"; draft?: string | null; savedAt?: string; /** Đang xem bản đọc lại từ DB */ reopened?: boolean; /** Bản ghi đang được đánh dấu bỏ ra */ excluded?: string[]; /** Danh sách bỏ ra mà kết luận hiện tại đã dùng */ applied?: string[] };
 
 /** Giờ ISO thành giờ địa phương dạng `YYYY-MM-DDTHH:mm` mà các thành phần dẫn chứng dùng. */
 const local = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -23,11 +23,26 @@ const REASONS = {
 
 const blank = (): Run => ({ status: "running", customer: null, queries: null, sources: Object.fromEntries(SOURCE_IDS.map((s) => [s, { state: "searching", checked: 0, records: [] }])) as unknown as Run["sources"] });
 
+export type Message = { from: "me" | "ai"; text: string; records?: Rec[]; /** Câu trả lời từ kết luận, cần câu trích đi kèm */ needsQuote?: boolean };
+/** Cuộc chat của một ticket, chỉ nằm trong bộ nhớ trình duyệt. `finding`: câu tiếp theo là lời nhờ tìm thêm. */
+export type Chat = { messages: Message[]; finding?: boolean; busy?: boolean };
+
+const CHAT_PROBLEM = {
+  limit: "Today's questions are used up. Try again tomorrow.",
+  none: "There are no findings to answer from yet. Investigate this ticket again, or use Ask AI to find it.",
+  unavailable: "I couldn't answer just now. Try again in a moment.",
+} as const;
+
 type Store = {
+  chats: Record<string, Chat>;
+  ask: (id: string, question: string) => void;
+  startFind: (id: string) => void;
   runs: Record<string, Run>;
   investigate: (id: string) => void;
   /** Đọc bản lưu của ticket, nếu có và chưa nằm trong bộ nhớ */
   open: (id: string) => Promise<void>;
+  /** Bỏ một bản ghi khỏi bằng chứng, hoặc đưa lại; `null` là đưa lại hết */
+  toggleExcluded: (id: string, record: string | null) => void;
   /** Dừng lượt đang chạy, hoặc xóa kết quả của một ticket (cả bản lưu) */
   forget: (id: string) => void;
   /** Bản nháp người dùng đã sửa; `null` là về bản AI đề xuất */
@@ -36,6 +51,8 @@ type Store = {
   mailbox: string | null;
   tickets: Ticket[];
   more: boolean;
+  /** Mã ticket đã có kết quả; `null` là chưa đọc được */
+  investigated: string[] | null;
   /** Mã ticket đã đóng; `null` là chưa đọc được */
   closed: string[] | null;
   /** Mã ticket đang lưu đóng hoặc mở lại */
@@ -58,6 +75,28 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [runs, setRuns] = useState<Record<string, Run>>({});
+  const [investigated, setInvestigated] = useState<string[] | null>(null);
+  useEffect(() => { loadInvestigated().then(setInvestigated, () => setInvestigated(null)); }, []);
+  const [chats, setChats] = useState<Record<string, Chat>>({});
+  const say = (id: string, message: Message, change: Partial<Chat>) => setChats((all) => ({ ...all, [id]: { ...all[id], ...change, messages: [...(all[id]?.messages ?? []), message] } }));
+
+  const ask = async (id: string, question: string) => {
+    const text = question.trim().slice(0, 500);
+    if (!text || chats[id]?.busy) return;
+    const mode = chats[id]?.finding ? "find" : "ask";
+    say(id, { from: "me", text }, { busy: true, finding: false });
+    const reply = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, question: text, mode }) })
+      .then((r) => (r.ok ? (r.json() as Promise<ChatReply>) : null), () => null)
+      .catch(() => null);
+    if (!reply?.ok) return say(id, { from: "ai", text: CHAT_PROBLEM[reply?.reason ?? "unavailable"] }, { busy: false });
+    say(id, { from: "ai", text: reply.text, records: reply.records.map((r) => ({ ...r, at: local(r.at) })), needsQuote: mode === "ask" }, { busy: false });
+  };
+
+  const startFind = (id: string) => {
+    if (chats[id]?.finding || chats[id]?.busy) return;
+    say(id, { from: "ai", text: "What were you expecting to find? Give me a name, a ticket number or a few words, and I'll look for them in the four sources." }, { finding: true });
+  };
+
   const aborts = useRef(new Map<string, AbortController>());
   /** Kết quả trước đó của ticket đang điều tra lại, để trả về khi lượt mới hỏng hoặc bị dừng. */
   const kept = useRef(new Map<string, Run>());
@@ -74,11 +113,12 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     const abort = new AbortController();
     aborts.current.set(id, abort);
     if (runs[id]?.status === "done") kept.current.set(id, runs[id]); else kept.current.delete(id);
-    setRuns((all) => ({ ...all, [id]: blank() }));
+    const exclude = runs[id]?.excluded ?? [];
+    setRuns((all) => ({ ...all, [id]: { ...blank(), excluded: exclude, applied: exclude } }));
     const patch = (f: (r: Run) => Run) => setRuns((all) => (all[id] ? { ...all, [id]: f(all[id]) } : all));
     let ended = false;
     try {
-      const res = await fetch("/api/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }), signal: abort.signal });
+      const res = await fetch("/api/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, exclude }), signal: abort.signal });
       if (!res.ok || !res.body) throw new Error("search failed");
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       for (let rest = ""; ; ) {
@@ -94,7 +134,10 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
           else if (e.type === "analysis") patch((r) => ({ ...r, analysis: localise(e.analysis) }));
           else if (e.type === "analysis-error") patch((r) => ({ ...r, analysisError: e.reason }));
           else if (e.type === "saved") {
-            if (e.at) patch((r) => ({ ...r, savedAt: e.at! }));
+            if (e.at) {
+              patch((r) => ({ ...r, savedAt: e.at! }));
+              setInvestigated((v) => (v && !v.includes(id) ? [...v, id] : v));
+            }
             else notify.error("The result wasn't saved", "You can read it now, but it will be gone when you reload.");
           }
           else if (e.type === "done") { ended = true; patch((r) => ({ ...r, status: "done" })); }
@@ -117,21 +160,31 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     }
     if (!(await removeInvestigation(id).catch(() => false))) return void notify.error("The investigation wasn't deleted", "Try again in a moment.");
     kept.current.delete(id);
+    setChats(({ [id]: gone, ...rest }) => (void gone, rest));
+    setInvestigated((v) => v?.filter((x) => x !== id) ?? v);
     restore(id);
   };
 
   const open = useCallback(async (id: string) => {
     const saved = await loadInvestigation(id).catch(() => null);
     if (!saved) return;
-    const { customer, queries, sources, analysis } = saved.result;
+    const { customer, queries, sources, analysis, excluded = [] } = saved.result;
     const filled = Object.fromEntries(SOURCE_IDS.map((s) => [s, {
       ...sources[s],
       records: analysis.records.filter((r) => r.source === s).map((r) => ({ id: r.id, source: s, ref: r.ref, author: r.author, at: r.at, title: r.event, body: r.quote, url: r.url ?? "", why: "Cited by the analysis. Only the quoted sentence is saved." })),
     }])) as Run["sources"];
-    setRuns((all) => (all[id] ? all : { ...all, [id]: { status: "done", customer, queries, sources: filled, analysis: localise(analysis), savedAt: saved.at, reopened: true } }));
+    setRuns((all) => (all[id] ? all : { ...all, [id]: { status: "done", customer, queries, sources: filled, analysis: localise(analysis), savedAt: saved.at, reopened: true, excluded, applied: excluded } }));
   }, []);
 
   const setDraft = (id: string, draft: string | null) => setRuns((all) => (all[id] ? { ...all, [id]: { ...all[id], draft } } : all));
+
+  const toggleExcluded = (id: string, record: string | null) => setRuns((all) => {
+    const run = all[id];
+    if (!run) return all;
+    const now = run.excluded ?? [];
+    const excluded = record === null ? [] : now.includes(record) ? now.filter((x) => x !== record) : [...now, record];
+    return { ...all, [id]: { ...run, excluded } };
+  });
 
   const first = useCallback(() => { fetchPage().then((r) => setData(r.state === "ready" ? { ...r, tickets: newestFirst(r.tickets) } : r)); }, []);
   useEffect(first, [first]);
@@ -162,10 +215,15 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       more: data.state === "ready" && !!data.next,
       closed: data.state === "ready" ? data.closed : [],
       runs,
+      investigated,
+      chats,
+      ask,
+      startFind,
       investigate,
       open,
       forget,
       setDraft,
+      toggleExcluded,
       saving,
       setClosed,
       loadingMore,
@@ -176,6 +234,8 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
         aborts.current.clear();
         kept.current.clear();
         setRuns({});
+        setChats({});
+        setInvestigated([]);
         setData({ state: "off" });
       },
     }}>{children}</Ctx.Provider>

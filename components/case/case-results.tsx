@@ -17,8 +17,8 @@ const WHY = {
 } as const;
 
 /** Màn kết quả: năm tab của thiết kế. Chưa có kết luận AI thì chỉ tab "Sources searched" mở được. */
-export function CaseResults({ id, run, subject, contact, opened, onRerun }: { id: string; run: Run; subject: string; contact: string; opened: string; onRerun: () => void }) {
-  const { setDraft } = useTickets();
+export function CaseResults({ id, run, subject, contact, opened, onRerun, onFind }: { id: string; run: Run; subject: string; contact: string; opened: string; onRerun: () => void; onFind: () => void }) {
+  const { setDraft, toggleExcluded } = useTickets();
   const a = run.analysis;
   const [tab, setTab] = useState(a ? "findings" : "records");
   const [picked, setPicked] = useState<string>();
@@ -61,7 +61,7 @@ export function CaseResults({ id, run, subject, contact, opened, onRerun }: { id
         )}
         <TabsContent value="records" className="pt-5 text-[14px]">
           {run.analysisError && <p role="alert" className="mb-5 rounded-lg bg-[#fdf0dc] px-4 py-3 text-[13px] text-[#6b3a00]">{WHY[run.analysisError]}</p>}
-          <SearchResults run={run} onRerun={onRerun} />
+          <SearchResults run={run} onRerun={onRerun} onToggle={(record) => toggleExcluded(id, record)} onFind={onFind} />
         </TabsContent>
       </Tabs>
       <Dialog open={sheet} onOpenChange={setSheet}>

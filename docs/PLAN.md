@@ -48,6 +48,7 @@ Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng t�
 
 ## 4. Đang làm
 
+- 01/01: chat bản gọn, Ask AI to find it, Leave out, lọc điều tra, Feedback gửi thật (3 lần/ngày/người); đã thử ở máy chủ dự án, chưa thử điện thoại và bàn phím.
 - 31/12 (việc của 02/01, làm sớm): tìm lịch sử liên quan và bước AI (DeepSeek Flash, chủ dự án chọn) đã chạy ở bản live (commit `9827f34`, đã thử vụ Pellworth). Lưu kết quả (không tự hết hạn) chạy ở máy chủ dự án, chưa commit. Còn: bản lưu khi nguồn hỏng.
 - 31/12: đã tạo project Supabase `casetrail` và bốn bảng (RLS, trần lượt, tự xóa). Đóng / mở lại ticket đã chạy ở máy chủ dự án. Còn: `SUPABASE_SECRET_KEY` trên Vercel; lưu kết quả điều tra.
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { deleteInvestigation, savedInvestigation } from "@/lib/server/db";
+import { deleteInvestigation, investigatedIds, savedInvestigation } from "@/lib/server/db";
 import { markClosed, thread, ticketPage } from "@/lib/server/gmail";
 
 const isTicketId = (id: string) => /^[0-9a-f]{10,32}$/i.test(id);
@@ -22,6 +22,11 @@ export async function loadThread(id: string) {
 export async function loadInvestigation(id: string) {
   if (!isTicketId(String(id))) return null;
   return savedInvestigation(String(id)).catch(() => null);
+}
+
+/** `null` là không đọc được. */
+export async function loadInvestigated() {
+  return investigatedIds().catch(() => null);
 }
 
 export async function removeInvestigation(id: string) {

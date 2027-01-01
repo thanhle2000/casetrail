@@ -136,6 +136,16 @@ Chạy mỗi model ứng viên nhiều lần trên vụ mẫu có đáp án, l�
 - **Lưu (FR-8):** lưu khi bước AI xong, ghi đè bản cũ của ticket; chỉ giữ câu trích, không giữ nội dung đầy đủ. Mở lại ticket thì hiện bản lưu, ghi rõ ngày lưu; tab Sources searched chỉ còn các bản ghi được trích. Lượt không có kết luận AI và bản nháp đã sửa thì không lưu. Ngắt một nguồn không xóa câu trích đã lưu.
 - **Chưa làm:** bảng điểm so model; thử thư cài câu lệnh (AC-4); chat.
 
+## Trợ lý, bỏ bằng chứng, lọc và góp ý (chốt và làm 01/01/2027)
+
+Không còn nút nào báo "chưa làm".
+
+- **Khung chat:** `POST /api/chat` (chỉ nhận từ trang app). Trả lời từ kết luận và câu trích **đã lưu** của vụ đang mở; câu trích trong câu trả lời được kiểm như bước điều tra, không có thì ghi "No quote backs this answer". Không lưu cuộc chat; mỗi câu độc lập, không nhớ câu trước. Trần 50 câu mỗi ngày cho cả app (số tạm).
+- **Ask AI to find it:** mở khung chat, trợ lý hỏi cần tìm gì; câu người dùng gõ được tách thành tối đa 8 từ, máy chủ tìm đúng các từ đó ở bốn nguồn bằng lệnh GET cố định (model không chọn công cụ), lấy 8 bản ghi trùng nhiều nhất rồi trả lời kèm bản ghi. Không tính vào bằng chứng.
+- **Leave out:** đánh dấu bản ghi, bấm "Investigate again" thì bước AI không đọc bản ghi đó; "Put back" đưa lại. Không bỏ được thư của chính ticket. Danh sách bỏ ra lưu cùng kết quả (chỉ mã bản ghi).
+- **Lọc Investigation** (All / Not investigated / Investigated) trong nút Filters, theo bản lưu; lọc trên các ticket đã tải.
+- **Feedback:** lưu vào bảng `feedback` (không kèm người gửi), đọc trên trang quản trị Supabase. Mỗi địa chỉ mạng 3 lần mỗi ngày (chỉ đếm bằng mã băm đổi theo ngày), trần chung 50 (Claude thêm để chặn spam).
+
 ## Ghi chú tra cứu Composio (30/12/2026)
 
 Đọc từ tài liệu, **chưa thử kết nối nào**.

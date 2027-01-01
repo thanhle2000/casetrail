@@ -8,12 +8,15 @@ import { SourceIcon } from "@/components/source-icon";
 import { SOURCES, SOURCE_IDS, type SourceId } from "@/lib/sample/types";
 import { clock, shortDate, type Run } from "@/components/tickets-store";
 import type { FoundRecord } from "@/lib/investigation";
-import { notReady } from "./not-ready";
 
 const PROBLEM = { off: "Not connected. Connect it on the Sources page, then investigate again.", expired: "Access ran out. Sign in again on the Sources page.", failed: "No answer. The results may be missing records from here." } as const;
 
 /** Tab "Sources searched": đã tìm ở đâu, được gì; bấm một dòng thì đọc bản gốc. */
-export function SearchResults({ run, onRerun }: { run: Run; onRerun: () => void }) {
+export function SearchResults({ run, onRerun, onToggle, onFind }: { run: Run; onRerun: () => void; onToggle: (record: string | null) => void; onFind: () => void }) {
+  const excluded = run.excluded ?? [];
+  const changed = [...excluded].sort().join() !== [...(run.applied ?? [])].sort().join();
+  const listed = new Set(SOURCE_IDS.flatMap((s) => run.sources[s].records.map((r) => r.id)));
+  const hidden = excluded.filter((x) => !listed.has(x)).length;
   const [folded, setFolded] = useState<SourceId[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const list = SOURCE_IDS.flatMap((s) => run.sources[s].records);
@@ -21,6 +24,13 @@ export function SearchResults({ run, onRerun }: { run: Run; onRerun: () => void 
   return (
     <div>
       <p className="mb-5 rounded-lg bg-[#e8f3ff] px-4 py-3 text-[13px] text-[#0f1d3a]">These records name the customer or share the email&apos;s words, or were cited by the analysis, so some may not be about this problem. {run.reopened ? "Only the records the findings quote are listed here." : run.savedAt ? "The findings and quoted sentences are saved; the rest of each record isn’t." : "This result isn’t saved: reloading the page clears it."}</p>
+      {changed && (
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-lg bg-[#e8f3ff] px-4 py-3">
+          <p className="flex-1 basis-[200px] text-[#0f1d3a]">You changed the evidence. The findings are still based on the earlier set.</p>
+          <Button onClick={onRerun}>Investigate again</Button>
+        </div>
+      )}
+      {hidden > 0 && <p className="mb-5 text-[13px] text-neutral-600">{hidden} {hidden === 1 ? "record was" : "records were"} left out of these findings. <button onClick={() => onToggle(null)} className="font-medium text-[#0b68cb] underline underline-offset-4">Put everything back</button></p>}
       <div className="space-y-6">
         {SOURCE_IDS.map((source) => {
           const { state, checked, records, related = records.length } = run.sources[source];
@@ -50,10 +60,10 @@ export function SearchResults({ run, onRerun }: { run: Run; onRerun: () => void 
                   {records.map((r) => (
                     <li key={r.id} className="flex items-center gap-2">
                       <button onClick={() => setPicked(r.id)} className="min-w-0 flex-1 px-2 py-2 text-left outline-none hover:bg-[#edf3fa] focus-visible:ring-3">
-                        <span className="block truncate">{r.title}</span>
+                        <span className={`block truncate ${excluded.includes(r.id) ? "text-neutral-500 line-through" : ""}`}>{r.title}</span>
                         <span className="block truncate text-[12.5px] text-neutral-600">{r.ref}, {shortDate(r.at)} · {r.why}</span>
                       </button>
-                      <Button variant="ghost" size="sm" onClick={() => notReady("Leaving out evidence")} aria-label={`Leave out: ${r.title}`}>Leave out</Button>
+                      {r.ref !== "This ticket" && <Button variant="ghost" size="sm" onClick={() => onToggle(r.id)} aria-label={`${excluded.includes(r.id) ? "Put back" : "Leave out"}: ${r.title}`}>{excluded.includes(r.id) ? "Put back" : "Leave out"}</Button>}
                     </li>
                   ))}
                 </ul>
@@ -65,7 +75,7 @@ export function SearchResults({ run, onRerun }: { run: Run; onRerun: () => void 
       <section className="mt-7">
         <h3 className="text-[14px] font-semibold text-[#0f1d3a]">Something missing?</h3>
         <p className="mt-0.5 text-[13px] text-neutral-600">Tell the assistant what you expected to see, and let it look for it.</p>
-        <Button variant="outline" onClick={() => notReady("Asking the assistant")} className="mt-2 bg-white">Ask AI to find it</Button>
+        <Button variant="outline" onClick={onFind} className="mt-2 bg-white">Ask AI to find it</Button>
       </section>
       <Dialog open={at >= 0} onOpenChange={(open) => !open && setPicked(null)}>
         <DialogContent className="block h-[min(640px,85dvh)] overflow-hidden bg-white p-0 pt-9 text-[14px] sm:max-w-[480px]">

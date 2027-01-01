@@ -8,6 +8,7 @@ import { useTickets } from "@/components/tickets-store";
 import { BRAND } from "@/lib/brand";
 import { SOURCE_IDS } from "@/lib/sample/types";
 import type { Connections } from "@/lib/sources";
+import { sendFeedback } from "@/app/(app)/feedback-actions";
 import { readConnections } from "@/app/(app)/sources/actions";
 
 export type AccountPanel = "account" | "privacy" | "feedback" | "intro";
@@ -70,19 +71,32 @@ function Privacy({ onClose }: { onClose: () => void }) {
 function Feedback({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState("");
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || sending) return;
+    setSending(true);
+    setProblem("");
+    const result = await sendFeedback(text).catch(() => "error" as const);
+    setSending(false);
+    if (result === "sent") return setSent(true);
+    setProblem(result === "limit" ? "You've reached today's limit of 3 messages. Try again tomorrow." : "Your message wasn't sent. Try again in a moment.");
+  };
   return (
     <>
       <DialogTitle>Help &amp; feedback</DialogTitle>
       <DialogDescription>What got in your way, or what would you like {BRAND.name} to do?</DialogDescription>
       {sent ? (
         <>
-          <p role="status" className="rounded-lg bg-[#f4f8fd] p-4">Thank you. This is a design preview, so your message was not sent or saved.</p>
+          <p role="status" className="rounded-lg bg-[#f4f8fd] p-4">Thank you. Your message was sent.</p>
           <div className="flex justify-end"><Button variant="outline" onClick={onClose}>Close</Button></div>
         </>
       ) : (
-        <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) setSent(true); }} className="flex flex-col gap-3">
+        <form onSubmit={submit} className="flex flex-col gap-3">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={2000} placeholder="Write your message" aria-label="Your message" className="resize-none rounded-lg border border-[#c3d2e2] bg-white px-3 py-2 outline-none focus-visible:ring-3" />
-          <Button type="submit" disabled={!text.trim()} className="self-end">Send feedback</Button>
+          {problem && <p role="alert" className="text-[13px] text-[#b42318]">{problem}</p>}
+          <Button type="submit" disabled={!text.trim() || sending} className="self-end">{sending ? "Sending" : "Send feedback"}</Button>
         </form>
       )}
     </>

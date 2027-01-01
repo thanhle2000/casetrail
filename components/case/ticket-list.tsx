@@ -7,13 +7,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Filter, Loader2, Search, X } from "@/components/icons";
 import { SourceIcon } from "@/components/source-icon";
 import { ConnectDialog } from "@/components/connect-dialog";
-import { notReady } from "./not-ready";
 import { shortDate, useTickets } from "@/components/tickets-store";
 import type { Ticket } from "@/lib/tickets";
 
 /** Cột ticket: mỗi chuỗi email của khách là một dòng, mới nhất ở trên. */
 export function TicketList({ open, id }: { open?: string; id?: string }) {
-  const { state, tickets, more, loadingMore, loadMore, reload, closed } = useTickets();
+  const { state, tickets, more, loadingMore, loadMore, reload, closed, investigated } = useTickets();
+  const [progress, setProgress] = useState<Progress>("all");
   const [view, setView] = useState<"open" | "closed">("open");
   const [q, setQ] = useState("");
   const [connecting, setConnecting] = useState(false);
@@ -21,7 +21,9 @@ export function TicketList({ open, id }: { open?: string; id?: string }) {
   const term = q.trim().toLowerCase();
   const shut = new Set(closed ?? []);
   const inView = tickets.filter((t) => shut.has(t.id) === (view === "closed"));
-  const list = inView.filter((t) => `${t.contact} ${t.email} ${t.subject}`.toLowerCase().includes(term));
+  const done = new Set(investigated ?? []);
+  const byProgress = progress === "all" || !investigated ? inView : inView.filter((t) => done.has(t.id) === (progress === "done"));
+  const list = byProgress.filter((t) => `${t.contact} ${t.email} ${t.subject}`.toLowerCase().includes(term));
 
   return (
     <section aria-label="Tickets" className={`w-full shrink-0 flex-col border-[#dbe4ee] bg-[#f8fafd] lg:flex lg:w-[312px] lg:border-r ${id ? "hidden" : "flex"}`}>
@@ -34,10 +36,13 @@ export function TicketList({ open, id }: { open?: string; id?: string }) {
                 <Search className="size-3.5 text-neutral-500" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Customer or subject" aria-label="Search tickets" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
               </label>
-              {closed && <FilterMenu view={view} onChange={setView} />}
+              {closed && <FilterMenu view={view} onChange={setView} progress={progress} onProgress={investigated ? setProgress : undefined} />}
             </div>
             {view === "closed" && (
               <button onClick={() => setView("open")} aria-label="Remove filter: Closed" className="mt-2 flex h-6 items-center gap-1 rounded-md bg-[#e8f3ff] pr-1.5 pl-2 text-[12px] font-medium text-[#0b68cb] outline-none hover:bg-[#d8ebff] focus-visible:ring-3">Closed<X className="size-3" /></button>
+            )}
+            {progress !== "all" && (
+              <button onClick={() => setProgress("all")} aria-label="Remove investigation filter" className="mt-2 mr-1.5 inline-flex h-6 items-center gap-1 rounded-md bg-[#e8f3ff] pr-1.5 pl-2 text-[12px] font-medium text-[#0b68cb] outline-none hover:bg-[#d8ebff] focus-visible:ring-3">{PROGRESS.find(([v]) => v === progress)?.[1]}<X className="size-3" /></button>
             )}
           </>
         )}
@@ -68,7 +73,8 @@ export function TicketList({ open, id }: { open?: string; id?: string }) {
           </div>
         )}
         {state === "ready" && tickets.length > 0 && !inView.length && <Note>{view === "open" ? "Every loaded ticket is closed." : <>No closed tickets. <button onClick={() => setView("open")} className="font-medium text-[#0b68cb] underline underline-offset-4">See open tickets</button></>}</Note>}
-        {state === "ready" && inView.length > 0 && !list.length && (
+        {state === "ready" && inView.length > 0 && !byProgress.length && <Note>No loaded ticket here is {progress === "done" ? "investigated" : "waiting to be investigated"}. <button onClick={() => setProgress("all")} className="font-medium text-[#0b68cb] underline underline-offset-4">Show all</button></Note>}
+        {state === "ready" && byProgress.length > 0 && !list.length && (
           <Note>No loaded ticket matches. <button onClick={() => setQ("")} className="font-medium text-[#0b68cb] underline underline-offset-4">Clear search</button></Note>
         )}
         <ul className="flex flex-col gap-1">
@@ -86,16 +92,17 @@ export function TicketList({ open, id }: { open?: string; id?: string }) {
 }
 
 const VIEWS = [["open", "Open"], ["closed", "Closed"]] as const;
-// Chưa có điều tra thật nên chỉ "All" dùng được.
-const PROGRESS = ["All", "Not investigated", "Investigated"];
+type Progress = "all" | "new" | "done";
+const PROGRESS = [["all", "All"], ["new", "Not investigated"], ["done", "Investigated"]] as const;
 
-function FilterMenu({ view, onChange }: { view: "open" | "closed"; onChange: (v: "open" | "closed") => void }) {
-  const on = view === "closed";
+function FilterMenu({ view, onChange, progress, onProgress }: { view: "open" | "closed"; onChange: (v: "open" | "closed") => void; progress: Progress; onProgress?: (v: Progress) => void }) {
+  const count = Number(view === "closed") + Number(progress !== "all");
+  const on = count > 0;
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" size="icon" aria-label={on ? "Filters, 1 on" : "Filters"} className="relative bg-white" />}>
+      <PopoverTrigger render={<Button variant="outline" size="icon" aria-label={on ? `Filters, ${count} on` : "Filters"} className="relative bg-white" />}>
         <Filter />
-        {on && <span aria-hidden className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-[#0077d6] text-[10px] font-semibold text-white">1</span>}
+        {on && <span aria-hidden className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-[#0077d6] text-[10px] font-semibold text-white">{count}</span>}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 gap-3 bg-white p-3">
         <fieldset>
@@ -109,8 +116,8 @@ function FilterMenu({ view, onChange }: { view: "open" | "closed"; onChange: (v:
         <fieldset>
           <legend className="text-[12px] font-semibold text-neutral-600">Investigation</legend>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {PROGRESS.map((label, i) => (
-              <button key={label} type="button" aria-pressed={i === 0} onClick={() => i && notReady("Filtering by investigation")} className={`h-7 rounded-md border px-2 text-[12.5px] outline-none focus-visible:ring-3 ${i === 0 ? "border-[#0091ff] bg-[#e8f3ff] font-medium text-[#0b68cb]" : "border-[#d3deea] bg-white text-neutral-700 hover:bg-[#f4f8fd]"}`}>{label}</button>
+            {PROGRESS.map(([v, label]) => (
+              <button key={v} type="button" aria-pressed={progress === v} disabled={!onProgress} onClick={() => onProgress?.(v)} className={`h-7 rounded-md border px-2 text-[12.5px] outline-none focus-visible:ring-3 disabled:opacity-50 ${progress === v ? "border-[#0091ff] bg-[#e8f3ff] font-medium text-[#0b68cb]" : "border-[#d3deea] bg-white text-neutral-700 hover:bg-[#f4f8fd]"}`}>{label}</button>
             ))}
           </div>
         </fieldset>

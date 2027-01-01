@@ -40,7 +40,14 @@ export type Saved = {
   queries: Record<SourceId, string>;
   sources: Record<SourceId, { state: SourceState; checked: number; related: number }>;
   analysis: Analysis;
+  /** Bản ghi người dùng đã loại khỏi bằng chứng */
+  excluded?: string[];
 };
+
+/** Mã bản ghi do máy chủ đặt; dùng để kiểm danh sách bỏ ra mà trình duyệt gửi lên. */
+export const RECORD_ID = /^(gmail|hubspot|slack|jira):[\w.:-]{1,60}$/;
+
+export type ChatReply = { ok: true; text: string; records: Rec[] } | { ok: false; reason: "limit" | "none" | "unavailable" };
 
 export type SearchEvent =
   | { type: "start"; customer: string | null; queries: Record<SourceId, string> }

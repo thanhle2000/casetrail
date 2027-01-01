@@ -11,13 +11,15 @@ const SECTIONS: { title: string; body: string[] }[] = [
     "This app has one shared account, with no sign-in. Whatever is connected to it, including emails, can be seen by anyone who opens the app, until it is disconnected. Use test accounts only.",
     "You choose which tools to connect. With Gmail connected, the app reads your address and the email threads in your inbox, to show customer emails as tickets. It asks for read-only access.",
     "With HubSpot, Slack or Jira connected, pressing Investigate makes the app read recent records there (tickets, notes, public channel messages, issues) and other emails in the inbox, and show the ones that look related. Those records, the ticket's emails and recent Jira issues are then sent to an AI model through OpenRouter, only to providers that do not keep or train on the data.",
+    "When you ask the assistant a question, the question and the saved findings and quotes go to the same kind of AI provider. When you ask it to find something, your words are searched for in the connected tools and the records found are sent with the question. The chat is not saved.",
     "It never sends, edits or deletes anything in those tools.",
   ] },
   { title: "What is kept", body: [
     "Emails are read when you open them and are not stored by this app.",
     "When a ticket is closed, its thread ID and the mailbox address are kept for 7 days, so it stays closed. No email content is saved.",
     "An investigation's result is saved: the findings, the reply draft, and each quoted sentence with its author, date and link. The full records are not saved. Saved results do not expire and anyone using the app can read them. Disconnecting a tool does not remove them; use Delete this investigation or Delete my data.",
-    "The app also keeps daily totals: how many searches and AI runs, and what they cost.",
+    "The app also keeps daily totals: how many searches, AI runs and questions, and what they cost.",
+    "A feedback message you send is saved, without your name or address, so the people who run this app can read it. To limit each person to 3 a day, a daily scrambled code made from the network address is counted.",
     "A connection stays until someone disconnects it. There is no password.",
   ] },
   { title: "Who else handles it", body: [

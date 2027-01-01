@@ -20,7 +20,7 @@ import type { Thread } from "@/lib/tickets";
 export function TicketView({ id, main }: { id: string; main: boolean }) {
   const [thread, setThread] = useState<Thread | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const { closed, saving, setClosed, runs, investigate, open, forget } = useTickets();
+  const { closed, saving, setClosed, runs, investigate, open, forget, startFind } = useTickets();
   const run = runs[id];
   const status = !run ? "new" : run.status;
   const isClosed = !!closed?.includes(id);
@@ -52,7 +52,12 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
     if (!isClosed && !main) notify.success("Ticket closed", "Find it under Filters, Closed. Nothing changes in your mailbox.");
   } : undefined;
   const first = thread.mails[0];
-  const chat = <TicketChat investigated={status === "done"} onInvestigate={status === "new" ? () => { setChatOpen(false); investigate(id); } : undefined} />;
+  const find = () => {
+    startFind(id);
+    // Màn hẹp không có cột trợ lý cố định: mở khung trượt.
+    if (!window.matchMedia("(min-width: 1280px)").matches) setChatOpen(true);
+  };
+  const chat = <TicketChat id={id} investigated={status === "done"} onInvestigate={status === "new" ? () => { setChatOpen(false); investigate(id); } : undefined} />;
   return (
     <>
     <div className="min-w-0 flex-1 overflow-y-auto">
@@ -87,7 +92,7 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
           </ol>
         )}
         {run?.status === "running" && <div className="mt-5"><SearchProgress run={run} onCancel={() => forget(id)} /></div>}
-        {run?.status === "done" && <CaseResults id={id} run={run} subject={thread.subject} contact={first?.name ?? "the customer"} opened={first?.at ?? ""} onRerun={() => investigate(id)} />}
+        {run?.status === "done" && <CaseResults id={id} run={run} subject={thread.subject} contact={first?.name ?? "the customer"} opened={first?.at ?? ""} onRerun={() => investigate(id)} onFind={find} />}
       </div>
     </div>
       <aside aria-label="Assistant" className="hidden w-[340px] shrink-0 border-l border-[#dbe4ee] bg-[#f8fafd] xl:block">{chat}</aside>

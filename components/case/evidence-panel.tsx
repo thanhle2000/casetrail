@@ -25,7 +25,7 @@ export function EvidencePanel({ rec, list, usedIn, onSelect, note }: { rec?: Rec
         {rec.role && <p className="text-[13px] text-neutral-600">{rec.role}</p>}
         <p className="text-[13px] text-neutral-600 tabular-nums">{longDay(rec.at)}, {time(rec.at)}</p>
         <div className="mt-4 text-[14px] leading-relaxed whitespace-pre-wrap">
-          {rec.body.slice(0, at)}<mark className="rounded-[3px] bg-[#cfe7ff] box-decoration-clone px-0.5 text-[#0f1d3a]">{rec.quote}</mark>{rec.body.slice(at + rec.quote.length)}
+          {rec.quote ? <>{rec.body.slice(0, at)}<mark className="rounded-[3px] bg-[#cfe7ff] box-decoration-clone px-0.5 text-[#0f1d3a]">{rec.quote}</mark>{rec.body.slice(at + rec.quote.length)}</> : rec.body}
         </div>
         {note && <p className="mt-3 text-[13px] text-neutral-600">{note}</p>}
         {rec.internal !== undefined && (

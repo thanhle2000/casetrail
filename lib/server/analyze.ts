@@ -26,7 +26,7 @@ Answer with one JSON object:
  "inference": {"text": "", "cites": [...]} or null,
  "conflict": {"about": "short question", "sides": [{"text": "", "cites": [...]}, {"text": "", "cites": [...]}], "reading": "how to read both"} or null,
  "unknowns": [{"question": "", "ask": "person or team to ask", "why": ""}],
- "timeline": [{"id": "r1", "quote": "", "event": "what happened, plain words", "key": true for turning points, "affected": "short label if the customer hit a failure here, else null"}],
+ "timeline": [{"id": "r1", "quote": "", "event": "what happened, plain words", "key": true for turning points, "affected": "at most 24 characters, only if the customer was hurt at this point, for example 212 orders missing; else null"}],
  "promises": [{"what": "", "by": "", "to": "", "due": "for example 11 Dec, or No date", "state": "kept|late|missed|no-record", "outcome": "", "made": {"id": "r1", "quote": ""}, "proof": [{"id": "r2", "quote": ""}], "internal": false}],
  "reply": "",
  "replyClaims": [{"text": "a fact the draft states", "cites": [...]}],
@@ -34,11 +34,11 @@ Answer with one JSON object:
 At most 5 cause items, 14 timeline entries, 6 promises, 4 unknowns.`;
 
 /** Một bản ghi đưa cho model: tiêu đề và nội dung gộp lại, để câu trích ở tiêu đề cũng kiểm được. */
-const textOf = (r: FoundRecord) => (r.title && !r.body.startsWith(r.title) ? `${r.title}\n\n${r.body}` : r.body);
+export const textOf = (r: FoundRecord) => (r.title && !r.body.startsWith(r.title) ? `${r.title}\n\n${r.body}` : r.body);
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Tìm câu trích trong bản gốc, bỏ qua khác biệt khoảng trắng, hoa thường và kiểu dấu nháy. Trả về đúng đoạn của bản gốc. */
-function locate(body: string, quote: string): string | null {
+export function locate(body: string, quote: string): string | null {
   const q = quote.replace(/^[\s"“”'…]+|[\s"“”'…]+$/g, "");
   if (q.length < 8 || q.length > 600) return null;
   const pattern = q.split(/\s+/).map((w) => escape(w).replace(/['’‘]/g, "['’‘]").replace(/["“”]/g, "[\"“”]")).join("\\s+");
@@ -83,7 +83,8 @@ export function verify(raw: unknown, records: Map<string, FoundRecord>): Analysi
   const incidents: Analysis["incidents"] = [];
   for (const e of list(out.timeline, 14)) {
     const id = cite(e, str(e.event, 240), e.key === true);
-    const label = str(e.affected, 24);
+    // Cắt ở ranh giới từ: nhãn dài quá chỗ trên hình.
+    const label = str(e.affected, 60).replace(/^(.{0,24})(?:\s.*)?$/, "$1");
     const at = records.get(str(e.id, 12))?.at;
     // Mỗi ngày một nhãn trên hình, hai nhãn cùng ngày sẽ đè lên nhau.
     if (id && at && label && label !== "null" && !incidents.some((i) => i.at.slice(0, 10) === at.slice(0, 10))) incidents.push({ at, label });
@@ -118,12 +119,8 @@ export function verify(raw: unknown, records: Map<string, FoundRecord>): Analysi
 
 export type Used = { tokens: number; cost: number };
 
-/** Gọi model một lần. `records` xếp theo mức ưu tiên: hết chỗ thì bản ghi cuối bị bỏ. */
-export async function analyze(records: FoundRecord[]): Promise<{ analysis: Analysis; used: Used }> {
-  const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL;
-  if (!key || !model) throw new Error("ai is not configured");
-
-  // Mã thẻ ngẫu nhiên: chữ trong bản ghi không đoán được nên không giả được thẻ đóng.
+/** Bọc bản ghi trong thẻ có mã ngẫu nhiên: chữ bên trong không đoán được mã nên không giả được thẻ đóng. */
+export function fence(records: FoundRecord[]) {
   const tag = `record-${randomBytes(6).toString("hex")}`;
   const ids = new Map<string, FoundRecord>();
   let size = 0;
@@ -137,7 +134,13 @@ export async function analyze(records: FoundRecord[]): Promise<{ analysis: Analy
     ids.set(id, r);
     blocks.push(block);
   }
+  return { tag, ids, blocks };
+}
 
+/** Một lần gọi model, đòi trả JSON. Chỉ nơi không lưu và không huấn luyện bằng dữ liệu. */
+export async function callModel(system: string, user: string, maxTokens: number): Promise<{ raw: unknown; used: Used }> {
+  const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL;
+  if (!key || !model) throw new Error("ai is not configured");
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     cache: "no-store",
@@ -145,15 +148,12 @@ export async function analyze(records: FoundRecord[]): Promise<{ analysis: Analy
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       model,
-      messages: [
-        { role: "system", content: SYSTEM },
-        { role: "user", content: `Today is ${new Date().toISOString().slice(0, 10)}. Records are inside <${tag}> tags.\n\n${blocks.join("\n\n")}` },
-      ],
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
       response_format: { type: "json_object" },
       reasoning: { effort: "low" },
       temperature: 0.2,
-      max_tokens: 12_000,
-      // Chỉ nơi không lưu và không huấn luyện bằng dữ liệu. Không có nơi nào đạt thì báo lỗi, không hạ điều kiện.
+      max_tokens: maxTokens,
+      // Không có nơi nào đạt điều kiện thì báo lỗi, không hạ điều kiện.
       provider: { zdr: true, data_collection: "deny", require_parameters: true },
       usage: { include: true },
     }),
@@ -162,11 +162,16 @@ export async function analyze(records: FoundRecord[]): Promise<{ analysis: Analy
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { total_tokens?: number; cost?: number } };
   const content = body.choices?.[0]?.message?.content ?? "";
   const used = { tokens: body.usage?.total_tokens ?? 0, cost: body.usage?.cost ?? 0 };
-  let raw: unknown;
   try {
-    raw = JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1));
+    return { raw: JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1)), used };
   } catch {
     throw Object.assign(new Error("ai answer was not readable"), { used });
   }
+}
+
+/** Bước AI của một lượt điều tra. `records` xếp theo mức ưu tiên: hết chỗ thì bản ghi cuối bị bỏ. */
+export async function analyze(records: FoundRecord[]): Promise<{ analysis: Analysis; used: Used }> {
+  const { tag, ids, blocks } = fence(records);
+  const { raw, used } = await callModel(SYSTEM, `Today is ${new Date().toISOString().slice(0, 10)}. Records are inside <${tag}> tags.\n\n${blocks.join("\n\n")}`, 12_000);
   return { analysis: verify(raw, ids), used };
 }

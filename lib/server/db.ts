@@ -59,6 +59,16 @@ export async function deleteInvestigation(ticket: string) {
   await rest(investigation(ticket), { method: "DELETE" });
 }
 
+export async function saveFeedback(message: string) {
+  await rest("feedback", { method: "POST", body: JSON.stringify({ message }) });
+}
+
+/** Ticket nào đã có kết quả lưu. */
+export async function investigatedIds(): Promise<string[]> {
+  const res = await rest(`investigations?${account()}&status=eq.done&select=ticket_id`);
+  return ((await res.json()) as { ticket_id: string }[]).map((r) => r.ticket_id);
+}
+
 /** Xóa mọi thứ app đã lưu cho tài khoản này. */
 export async function deleteStored() {
   await rest(`closed_tickets?${account()}`, { method: "DELETE" });
