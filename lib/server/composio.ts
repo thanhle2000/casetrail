@@ -9,10 +9,10 @@ const BASE = "https://backend.composio.dev/api/v3.1";
 
 const config = (id: SourceId) => process.env[`COMPOSIO_AUTH_CONFIG_${id.toUpperCase()}`];
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+async function call<T>(path: string, init?: RequestInit, timeout = 15_000): Promise<T> {
   const key = process.env.COMPOSIO_API_KEY;
   if (!key) throw new Error("COMPOSIO_API_KEY is not set");
-  const res = await fetch(BASE + path, { ...init, headers: { "x-api-key": key, "content-type": "application/json" }, cache: "no-store", signal: AbortSignal.timeout(15_000) });
+  const res = await fetch(BASE + path, { ...init, headers: { "x-api-key": key, "content-type": "application/json" }, cache: "no-store", signal: AbortSignal.timeout(timeout) });
   if (!res.ok) throw new Error(`Composio ${init?.method ?? "GET"} ${path.split("?")[0]} answered ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -45,11 +45,20 @@ export async function remove(accountId: string) {
   await call(`/connected_accounts/${encodeURIComponent(accountId)}?revoke_on_delete=true`, { method: "DELETE" });
 }
 
-/** Gọi API của nền tảng bằng kết nối đã cấp. Chỉ có GET: app không ghi gì vào tài khoản của người dùng. */
+/** Đọc API của nền tảng bằng kết nối đã cấp. */
 export async function read<T>(userId: string, accountId: string, url: string): Promise<T> {
   const r = await call<{ data: T; status: number }>("/tools/execute/proxy", { method: "POST", body: JSON.stringify({ connected_account_id: accountId, user_id: userId, endpoint: url, method: "GET" }) });
   if (r.status >= 400) throw new ReadError(r.status);
   return r.data;
+}
+
+/** Lệnh ghi duy nhất của app: gửi thư người dùng tự viết. Composio tự kéo thân từ `source`. */
+export async function post(userId: string, accountId: string, url: string, source: string, contentType: string) {
+  const r = await call<{ status: number }>("/tools/execute/proxy", {
+    method: "POST",
+    body: JSON.stringify({ connected_account_id: accountId, user_id: userId, endpoint: url, method: "POST", binary_body: { url: source, content_type: contentType } }),
+  }, 90_000);
+  if (r.status >= 400) throw new ReadError(r.status);
 }
 
 export class ReadError extends Error {

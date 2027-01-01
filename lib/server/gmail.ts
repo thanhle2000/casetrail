@@ -1,8 +1,11 @@
 import "server-only";
 import type { Mail, Ticket, Thread, TicketPage, Unavailable } from "@/lib/tickets";
-import { ReadError, accounts, read } from "./composio";
+import { randomUUID } from "node:crypto";
+import { ReadError, accounts, post, read } from "./composio";
 import { USER_ID } from "./session";
 import { closedIds, closeTicket, reopenTicket } from "./db";
+import { EMAIL } from "@/lib/reply";
+import { hold, removeFiles } from "./files";
 
 /* Đọc hộp thư của tài khoản chung. Không lưu lại gì; nội dung thư là dữ liệu không tin cậy, chỉ trả về dạng chữ thường. */
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -12,8 +15,11 @@ const QUERY = "in:inbox -category:promotions -category:social -category:updates 
 const PUBLIC = ["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "yahoo.com", "icloud.com"];
 const MAX_BODY = 20_000;
 
-type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] };
-type Message = { snippet?: string; id: string; internalDate: string; payload?: Part };
+type Part = { filename?: string; mimeType?: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] };
+type Message = { labelIds?: string[]; snippet?: string; id: string; internalDate: string; payload?: Part };
+
+/** Đọc cả chuỗi thì Gmail trả luôn thư trong Thùng rác và thư nháp; app coi như không có. */
+export const kept = <M extends { labelIds?: string[] }>(messages: M[] = []) => messages.filter((m) => !m.labelIds?.some((l) => l === "TRASH" || l === "DRAFT"));
 
 const header = (m: Message, name: string) => m.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? "";
 const person = (v: string) => {
@@ -28,7 +34,7 @@ async function mailbox() {
   const mine = (await accounts(USER_ID)).filter((a) => a.source === "gmail");
   const active = mine.find((a) => a.status === "ACTIVE");
   if (!active) return { state: mine.some((a) => a.status === "EXPIRED") ? ("expired" as const) : ("off" as const) };
-  return { state: "ready" as const, get: <T,>(path: string) => read<T>(USER_ID, active.id, API + path) };
+  return { state: "ready" as const, id: active.id, get: <T,>(path: string) => read<T>(USER_ID, active.id, API + path) };
 }
 
 const failed = (where: string, e: unknown): Unavailable => {
@@ -48,7 +54,7 @@ export async function ticketPage(page?: string): Promise<TicketPage> {
     const fields = ["From", "Subject", "List-Unsubscribe"].map((h) => `metadataHeaders=${h}`).join("&");
     const threads = await Promise.all((list.threads ?? []).map((t) => box.get<{ id: string; messages: Message[] }>(`/threads/${encodeURIComponent(t.id)}?format=metadata&${fields}`)));
     const tickets = threads.flatMap(({ id, messages }): Ticket[] => {
-      const first = messages[0];
+      const first = kept(messages)[0];
       if (!first) return [];
       const from = person(header(first, "from"));
       // Thư công ty tự gửi đi và bản tin không phải ticket.
@@ -85,7 +91,7 @@ const unescape = (s: string) => s.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").
 
 /** Chữ của một thư: ưu tiên phần text/plain, không có thì bỏ thẻ khỏi HTML. */
 function text(part: Part): string {
-  const find = (p: Part, type: string): string | undefined => (p.mimeType === type && p.body?.data ? p.body.data : p.parts?.map((c) => find(c, type)).find(Boolean));
+  const find = (p: Part, type: string): string | undefined => (p.mimeType === type && !p.filename && p.body?.data ? p.body.data : p.parts?.map((c) => find(c, type)).find(Boolean));
   const decode = (d: string) => Buffer.from(d, "base64url").toString("utf8");
   const plain = find(part, "text/plain");
   if (plain) return decode(plain).trim().slice(0, MAX_BODY);
@@ -95,14 +101,48 @@ function text(part: Part): string {
     .replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_BODY);
 }
 
+const names = (p: Part): string[] => [...(p.filename ? [p.filename.slice(0, 200)] : []), ...(p.parts?.flatMap(names) ?? [])];
+
+/** Những gì cần để trả lời một ticket. `null` là hộp thư chưa nối hoặc không có chuỗi này. */
+export async function replyTarget(id: string) {
+  const box = await mailbox();
+  if (box.state !== "ready") return null;
+  const fields = ["From", "Subject", "Message-ID", "References"].map((h) => `metadataHeaders=${h}`).join("&");
+  const messages = kept((await box.get<{ messages: Message[] }>(`/threads/${id}?format=metadata&${fields}`)).messages);
+  const first = messages[0], last = messages.at(-1);
+  if (!first || !last) return null;
+  const to = person(header(first, "from")).email;
+  if (!EMAIL.test(to)) return null;
+  const clean = (v: string) => v.replace(/[\r\n]+/g, " ").trim();
+  const messageId = clean(header(last, "message-id"));
+  return {
+    to,
+    subject: subject(first),
+    messageId,
+    references: `${clean(header(last, "references"))} ${messageId}`.trim().split(/\s+/).slice(-10).join("\r\n "),
+    /** Gửi một thư RFC 822 vào đúng chuỗi này. */
+    send: async (message: string) => {
+      const boundary = randomUUID();
+      const body = [`--${boundary}`, "Content-Type: application/json; charset=UTF-8", "", JSON.stringify({ threadId: id }), `--${boundary}`, "Content-Type: message/rfc822", "", message, `--${boundary}--`].join("\r\n");
+      const held = await hold(body);
+      try {
+        await post(USER_ID, box.id, "https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=multipart", held.url, `multipart/related; boundary=${boundary}`);
+      } finally {
+        await removeFiles([held.path]).catch(() => console.error("gmail: the held email wasn't removed"));
+      }
+    },
+  };
+}
+
 export async function thread(id: string): Promise<Thread> {
   if (!/^[0-9a-f]{10,32}$/i.test(id)) return { state: "missing" };
   try {
     const box = await mailbox();
     if (box.state !== "ready") return box;
-    const { messages } = await box.get<{ messages: Message[] }>(`/threads/${id}?format=full`);
-    const mails: Mail[] = messages.slice(0, 50).map((m) => ({ id: m.id, ...person(header(m, "from")), to: header(m, "to").slice(0, 300), at: at(m), body: text(m.payload ?? {}) }));
-    return { state: "ready", subject: messages[0] ? subject(messages[0]) : "(no subject)", mails };
+    const messages = kept((await box.get<{ messages: Message[] }>(`/threads/${id}?format=full`)).messages);
+    if (!messages.length) return { state: "missing" };
+    const mails: Mail[] = messages.slice(0, 50).map((m) => ({ id: m.id, ...person(header(m, "from")), to: header(m, "to").slice(0, 300), cc: header(m, "cc").slice(0, 1000), files: names(m.payload ?? {}).slice(0, 20), at: at(m), body: text(m.payload ?? {}) }));
+    return { state: "ready", subject: subject(messages[0]), mails };
   } catch (e) {
     if (e instanceof ReadError && e.status === 404) return { state: "missing" };
     return failed("thread", e);

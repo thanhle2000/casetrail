@@ -44,6 +44,7 @@ Giữ câu chuyện, quyết định và việc đang làm. Chi tiết từng t�
 | 30/12/2026 | Đổi **Zendesk sang HubSpot** làm nguồn ticket cũ (thay chữ Zendesk ở các dòng trước) | Zendesk khó dùng, tài khoản demo bị khóa; HubSpot miễn phí lâu dài và nhập được ngày cũ; chủ dự án chọn |
 | 30/12/2026 | Làm thật **Gmail, Zendesk, Slack, Jira**; gỡ Outlook, Intercom, HubSpot, còn giờ ngày 04/01 mới thêm | Kịp hạn; chủ dự án duyệt |
 | 30/12/2026 | **Không gửi thư** (thay quyết định trả lời trong app cùng ngày): sửa, sao chép, mở chuỗi thư trong Gmail | Không phải xin quyền gửi, app công khai không bị lợi dụng; chủ dự án duyệt |
+| 01/01/2027 | **Gửi thư trả lời trong app** như thiết kế ban đầu (thay "Không gửi thư"), đủ CC và đính kèm, không chặn người nhận | Chủ dự án chốt, đã biết app công khai nên ai có link cũng gửi được |
 | 30/12/2026 | Người chấm **không phải nối gì**: tài khoản demo nối sẵn ở máy chủ, có bản lưu | Mở link là xem được; chủ dự án duyệt |
 
 ## 4. Đang làm
@@ -72,7 +73,7 @@ Mốc: nộp trong ngày 06/01, không để tới tối. Rủi ro lớn làm tr
 
 **Phạm vi đã thu gọn (duyệt 30/12/2026):**
 - Làm thật Gmail, HubSpot, Slack, Jira. Gỡ Outlook, Intercom, Zendesk khỏi giao diện; còn giờ ngày 04/01 mới thêm.
-- Không gửi thư thật: sửa, sao chép bản nháp; mở chuỗi thư trong Gmail khi đã nối thật.
+- Gửi thư trả lời trong app (chốt 01/01/2027), xem FR-9 ở đặc tả điều tra.
 - Chat là việc cắt đầu tiên nếu trễ, cắt thì gỡ cả khung.
 - Người xem mới thấy công ty demo, không cần nối gì (tài khoản demo nối sẵn ở máy chủ, có bản lưu).
 

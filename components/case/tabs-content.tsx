@@ -148,7 +148,7 @@ export function Reply({ c, draft, onDraft }: { c: Case; draft?: string | null; o
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 basis-[220px] text-neutral-700">A draft suggested by AI for {c.contact}. Nothing is sent from here: copy it and reply from your mailbox.</p>
+        <p className="min-w-0 flex-1 basis-[220px] text-neutral-700">A draft suggested by AI for {c.contact}. Nothing is sent from here: copy it, or press Reply and use it.</p>
         {edited && <Button variant="ghost" onClick={() => onDraft(null)}>Restore the draft</Button>}
         <Button onClick={copy} className="min-w-[108px]">{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy reply"}</Button>
       </div>

@@ -57,7 +57,7 @@ function Privacy({ onClose }: { onClose: () => void }) {
       <DialogTitle>Privacy</DialogTitle>
       <DialogDescription>What happens to your data when you connect a source.</DialogDescription>
       <ul className="flex list-disc flex-col gap-2 pl-4 marker:text-neutral-400">
-        <li>The app only reads your tools. It never sends, edits or deletes anything.</li>
+        <li>The app reads your tools. It sends only the email replies someone writes and sends here, and never edits or deletes anything.</li>
         <li>Composio handles the sign-in and keeps the access. An AI provider that doesn&apos;t store or train on your records reads them.</li>
         <li>Findings and the sentences they quote are saved until someone deletes them; full emails and chats are not. For a closed ticket, its ID and your mailbox address are kept for 7 days.</li>
         <li>A source stays connected until you disconnect it, or use Delete my data in the account menu.</li>

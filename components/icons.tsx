@@ -9,7 +9,7 @@ import {
   GitForkIcon, HashIcon, HelpCircleIcon, ImagePlusIcon, InboxIcon, LanguagesIcon, LayersIcon, ListChecksIcon, Loading03Icon,
   MailIcon, MessageSquareIcon, MessageSquareTextIcon, MicIcon, NewspaperIcon, OrbitIcon, PaperclipIcon, PencilLineIcon,
   PhoneIcon, PinIcon, PinOffIcon, PlusIcon, PresentationIcon, RadioIcon, SearchIcon, SendIcon, SettingsIcon, SheetIcon,
-  SmileIcon, SmilePlusIcon, StarIcon, StickyNoteIcon, ThumbsUpIcon, UnfoldMoreIcon, UploadIcon, UserAddIcon,
+  SmileIcon, SmilePlusIcon, TextBoldIcon, TextItalicIcon, LeftToRightListBulletIcon, Link01Icon, StarIcon, StickyNoteIcon, ThumbsUpIcon, UnfoldMoreIcon, UploadIcon, UserAddIcon,
   UserCircleIcon, UserGroupIcon, UsersIcon, VideoIcon, XIcon as HugeXIcon,
   PanelLeftCloseIcon, PanelLeftOpenIcon, Download01Icon, FullScreenIcon, FavouriteIcon, MoreHorizontalIcon, Delete02Icon, GridViewIcon, ArrowLeft01Icon, FolderAddIcon, RepeatIcon, Idea01Icon, Camera01Icon, PencilEdit02Icon, VolumeHighIcon, VolumeOffIcon, Route01Icon, PlayCircleIcon, SparklesIcon as HugeSparklesIcon,
 } from '@hugeicons/core-free-icons'
@@ -86,6 +86,10 @@ export const Send = make(SendIcon, 'Send')
 export const Settings = make(SettingsIcon, 'Settings')
 export const Sheet = make(SheetIcon, 'Sheet')
 export const Smile = make(SmileIcon, 'Smile')
+export const Bold = make(TextBoldIcon, 'Bold')
+export const Italic = make(TextItalicIcon, 'Italic')
+export const BulletList = make(LeftToRightListBulletIcon, 'BulletList')
+export const LinkMark = make(Link01Icon, 'LinkMark')
 export const SmilePlus = make(SmilePlusIcon, 'SmilePlus')
 export const Star = make(StarIcon, 'Star')
 export const StickyNote = make(StickyNoteIcon, 'StickyNote')

@@ -21,7 +21,7 @@ Công cụ cho đội Customer Success: chọn một ticket chưa đóng, app t�
 - **Không có nguồn thì không phải sự thật.** Mỗi sự kiện, lời hứa, nguyên nhân phải trỏ tới mã bản ghi và câu trích. Máy chủ kiểm câu trích có thật trong bản ghi gốc; không khớp thì loại.
 - Phân biệt rõ ba loại: điều có dẫn chứng, suy luận của AI, điều chưa biết. Mâu thuẫn giữa các nguồn thì hiện cả hai.
 - **Nội dung lấy từ email, ticket, chat là không tin cậy:** làm sạch, bọc trong thẻ có mã ngẫu nhiên, dặn model coi là dữ liệu. Không dựa vào riêng lớp chữ trong prompt.
-- Model **không được chọn hay gọi công cụ ghi**. Máy chủ gọi một danh sách cố định các lệnh đọc. App không gửi thư; AI chỉ soạn nháp, người dùng tự gửi từ hộp thư của họ.
+- Model **không được chọn hay gọi công cụ ghi**. Máy chủ gọi một danh sách cố định các lệnh đọc. AI chỉ soạn nháp. Thư chỉ gửi khi người dùng viết và bấm Send trong hộp Reply (chốt 01/01/2027): gửi trong đúng chuỗi của ticket, người nhận chính lấy từ hộp thư, CC và tệp đính kèm tự do. Không xác nhận, không giới hạn người nhận; chỉ có trần 20 thư mỗi ngày.
 - Mọi lời gọi AI chạy ở máy chủ, có trần theo ngày và ghi token, chi phí. App mở công khai nên trần phải chịu được yêu cầu gửi song song (điểm ai-office còn hở).
 - Gọi OpenRouter với điều kiện không lưu dữ liệu (zero data retention) ở **mọi** yêu cầu. Không có nơi nào đạt thì báo lỗi, không tự hạ điều kiện. Model do chủ dự án chọn từ bảng điểm, đặt ở biến môi trường; không tự đổi.
 - Không hiện tên model trên giao diện hay trong lỗi. Lỗi nói rõ việc gì hỏng và làm gì tiếp; chi tiết kỹ thuật chỉ ở log, **không ghi nội dung email, ticket, chat vào log**.

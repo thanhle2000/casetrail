@@ -8,6 +8,10 @@ import { clock, shortDate, useTickets } from "@/components/tickets-store";
 import { notify } from "@/components/ui/toast";
 import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { TicketChat } from "./ticket-chat";
+import { loadNotes } from "@/app/(app)/reply-actions";
+import type { Note } from "@/lib/reply";
+import { MailList } from "./mail-list";
+import { ReplyDialog } from "./reply-dialog";
 import { TicketMenu } from "./ticket-actions-menu";
 import { SearchProgress } from "./search-progress";
 import { CaseResults } from "./case-results";
@@ -25,10 +29,13 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
   const status = !run ? "new" : run.status;
   const isClosed = !!closed?.includes(id);
   const [chatOpen, setChatOpen] = useState(false);
+  const [replying, setReplying] = useState(false);
+  const [notes, setNotes] = useState<Note[]>([]);
   useEffect(() => {
     let alive = true;
     // Chờ cả bản lưu để ticket đã điều tra không chớp qua màn "chưa điều tra".
     Promise.all([loadThread(id), open(id)]).then(([t]) => alive && setThread(t), () => alive && setThread({ state: "error" }));
+    loadNotes(id).then((n) => alive && n && setNotes(n), () => {});
     return () => { alive = false; };
   }, [id, attempt, open]);
   const Title = main ? "h1" : "h2";
@@ -73,28 +80,17 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
           {/* Một nút chính theo trạng thái; phần còn lại nằm trong menu ba chấm. */}
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
             {status === "new" && <Button onClick={() => investigate(id)}>Investigate</Button>}
+            <Button variant={status === "done" ? "default" : "outline"} className={status === "done" ? "" : "bg-white"} onClick={() => setReplying(true)}>Reply</Button>
             {status === "done" && toggle && <Button variant="outline" className="bg-white" disabled={!!saving} onClick={toggle}>{isClosed ? "Reopen" : "Close ticket"}</Button>}
             <TicketMenu status={status} closed={isClosed} saving={!!saving} onToggle={toggle} onAsk={() => setChatOpen(true)} onRerun={() => investigate(id)} onDelete={() => forget(id)} />
           </div>
         </header>
-        {status === "new" && (
-          <ol aria-label="Emails in this ticket" className="mt-5 flex flex-col gap-6 border-t border-[#e3eaf2] pt-5 text-[14px]">
-            {thread.mails.map((m) => (
-              <li key={m.id} className="flex gap-3">
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e8f3ff] text-[13px] font-semibold text-[#0b68cb]">{m.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="break-words"><span className="font-semibold text-[#0f1d3a]">{m.name}</span> <span className="text-[13px] text-neutral-600">{m.email}</span></p>
-                  <p className="text-[13px] break-words text-neutral-600">To {m.to}, {shortDate(m.at)} at {clock(m.at)}</p>
-                  <div className="mt-2 max-w-[65ch] rounded-lg bg-[#f4f7fa] px-4 py-3 leading-relaxed break-words whitespace-pre-wrap">{m.body || "This email has no text."}</div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
+        {status === "new" && <div className="mt-5 border-t border-[#e3eaf2] pt-5"><MailList mails={thread.mails} notes={notes} /></div>}
         {run?.status === "running" && <div className="mt-5"><SearchProgress run={run} onCancel={() => forget(id)} /></div>}
         {run?.status === "done" && <CaseResults id={id} run={run} subject={thread.subject} contact={first?.name ?? "the customer"} opened={first?.at ?? ""} onRerun={() => investigate(id)} onFind={find} />}
       </div>
     </div>
+      <ReplyDialog id={id} open={replying} onClose={() => setReplying(false)} thread={thread} notes={notes} suggestion={run?.status === "done" ? (run.draft ?? run.analysis?.reply) : undefined} closed={isClosed} onClosed={toggle} onSent={() => setAttempt((n) => n + 1)} onNote={() => loadNotes(id).then((n) => n && setNotes(n), () => {})} />
       <aside aria-label="Assistant" className="hidden w-[340px] shrink-0 border-l border-[#dbe4ee] bg-[#f8fafd] xl:block">{chat}</aside>
       <Sheet open={chatOpen} onOpenChange={setChatOpen} className="bg-[#f8fafd] text-[14px]">
         <SheetTitle className="sr-only">Assistant</SheetTitle>

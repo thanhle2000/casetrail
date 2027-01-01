@@ -2,7 +2,7 @@ import "server-only";
 import { SOURCE_IDS, type SourceId } from "@/lib/sample/types";
 import type { FoundRecord, Saved, SearchEvent, SourceResult } from "@/lib/investigation";
 import { accounts, read } from "./composio";
-import { thread } from "./gmail";
+import { thread, kept } from "./gmail";
 import { USER_ID } from "./session";
 import { analyze } from "./analyze";
 import { addUsage, saveInvestigation, takeRun } from "./db";
@@ -134,10 +134,10 @@ async function gmail(get: Get, t: Terms, id: string, own: FoundRecord[]) {
   const q = new URLSearchParams({ q: t.query ?? (t.customer ? `"${t.customer}"` : `from:${t.sender.replace(/[^a-z0-9.@_+-]/gi, "")}`), maxResults: "10" });
   const API = "https://gmail.googleapis.com/gmail/v1/users/me";
   const found = await get<{ threads?: { id: string }[] }>(`${API}/threads?${q}`);
-  type T = { id: string; messages: { id: string; internalDate: string; snippet?: string; payload?: GmailPart }[] };
+  type T = { id: string; messages: { labelIds?: string[]; id: string; internalDate: string; snippet?: string; payload?: GmailPart }[] };
   const others = await Promise.all((found.threads ?? []).filter((x) => x.id !== id).map((x) => get<T>(`${API}/threads/${encodeURIComponent(x.id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`)));
   const list: Candidate[] = others.flatMap(({ id: tid, messages }) => {
-    const m = messages[0];
+    const m = kept(messages)[0];
     if (!m) return [];
     const h = (name: string) => m.payload?.headers?.find((x) => x.name.toLowerCase() === name)?.value ?? "";
     const text = (m.snippet ?? "").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");

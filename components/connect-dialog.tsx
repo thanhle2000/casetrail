@@ -9,7 +9,7 @@ import { startConnect } from "@/app/(app)/sources/actions";
 import { SOURCES, type SourceId } from "@/lib/sample/types";
 
 export const READS: Record<SourceId, { why: string; reads: string }> = {
-  gmail: { why: "Turns customer emails into tickets and finds what was promised", reads: "Emails and replies from customers" },
+  gmail: { why: "Turns customer emails into tickets and finds what was promised", reads: "Emails and replies from customers. It also sends the replies you write" },
   hubspot: { why: "Finds earlier tickets from the customer and what was said on them", reads: "Tickets, comments and requester details" },
   slack: { why: "Finds what the team knew and decided", reads: "Messages in the channels you allow" },
   jira: { why: "Finds the technical cause and whether the fix is live", reads: "Issues, comments and status changes" },

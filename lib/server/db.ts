@@ -1,5 +1,6 @@
 import "server-only";
 import { USER_ID } from "./session";
+import { removeFiles } from "./files";
 import type { Saved } from "@/lib/investigation";
 
 /* Supabase qua REST bằng khóa bí mật, chỉ ở máy chủ. Mọi lệnh tự lọc theo tài khoản. */
@@ -69,10 +70,24 @@ export async function investigatedIds(): Promise<string[]> {
   return ((await res.json()) as { ticket_id: string }[]).map((r) => r.ticket_id);
 }
 
+type NoteRow = { id: string; body: string; files: { path: string; name: string }[]; created_at: string };
+
+export async function saveNote(ticket: string, body: string, files: NoteRow["files"]) {
+  await rest("ticket_notes", { method: "POST", body: JSON.stringify({ account_id: USER_ID, ticket_id: ticket, body, files }) });
+}
+
+export async function savedNotes(ticket: string): Promise<NoteRow[]> {
+  const res = await rest(`ticket_notes?${account()}&ticket_id=eq.${encodeURIComponent(ticket)}&select=id,body,files,created_at&order=created_at`);
+  return (await res.json()) as NoteRow[];
+}
+
 /** Xóa mọi thứ app đã lưu cho tài khoản này. */
 export async function deleteStored() {
   await rest(`closed_tickets?${account()}`, { method: "DELETE" });
   await rest(`investigations?${account()}`, { method: "DELETE" });
+  const notes = (await (await rest(`ticket_notes?${account()}&select=files`)).json()) as Pick<NoteRow, "files">[];
+  await removeFiles(notes.flatMap((n) => n.files.map((f) => f.path)));
+  await rest(`ticket_notes?${account()}`, { method: "DELETE" });
 }
 
 export async function addUsage(scope: string, tokens: number, cost: number) {
