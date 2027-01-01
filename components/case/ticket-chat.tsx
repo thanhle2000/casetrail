@@ -68,7 +68,7 @@ export function TicketChat({ id, investigated, onInvestigate }: { id: string; in
       )}
       <form onSubmit={send} className="flex items-center gap-2 border-t border-[#e3eaf2] p-3">
         <input value={q} onChange={(e) => setQ(e.target.value)} disabled={!enabled} maxLength={500} placeholder={chat?.finding ? "What should I look for?" : "Ask a question"} aria-label="Ask the assistant" className="h-9 min-w-0 flex-1 rounded-lg border border-[#d3deea] bg-white px-3 text-[13px] outline-none focus-visible:ring-3 disabled:opacity-60" />
-        <Button type="submit" size="icon" aria-label="Send" disabled={!enabled || !q.trim() || chat?.busy}><SendHorizontal className="size-4" /></Button>
+        <Button type="submit" size="icon" className="size-9" aria-label="Send" disabled={!enabled || !q.trim() || chat?.busy}><SendHorizontal className="size-4" /></Button>
       </form>
       <Dialog open={!!shown} onOpenChange={(open) => !open && setShown(null)}>
         <DialogContent className="block h-[min(640px,85dvh)] overflow-hidden bg-white p-0 pt-9 text-[14px] sm:max-w-[480px]">
