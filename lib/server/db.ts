@@ -19,9 +19,10 @@ async function rest(path: string, init: RequestInit = {}) {
 
 const account = () => `account_id=eq.${encodeURIComponent(USER_ID)}`;
 
-export async function closedIds(mailbox: string): Promise<string[]> {
-  const res = await rest(`closed_tickets?select=thread_id&${account()}&mailbox=eq.${encodeURIComponent(mailbox)}&expires_at=gt.${new Date().toISOString()}`);
-  return ((await res.json()) as { thread_id: string }[]).map((r) => r.thread_id);
+/** Mã chuỗi đã đóng, kèm lúc đóng để biết khách có viết thêm sau đó không. */
+export async function closedTickets(mailbox: string): Promise<{ thread_id: string; closed_at: string }[]> {
+  const res = await rest(`closed_tickets?select=thread_id,closed_at&${account()}&mailbox=eq.${encodeURIComponent(mailbox)}&expires_at=gt.${new Date().toISOString()}`);
+  return res.json();
 }
 
 export async function closeTicket(mailbox: string, thread: string) {

@@ -17,7 +17,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   { title: "What is kept", body: [
     "Emails are read when you open them and are not stored by this app. Gmail tells the app through Google Cloud Pub/Sub that the inbox changed, so an open page can read it again; that signal carries no email content or address.",
     "Internal notes and their attachments are saved until you use Delete my data. Files attached to an email are held only while it is being sent, then removed. The app counts emails sent each day.",
-    "When a ticket is closed, its thread ID and the mailbox address are kept for 7 days, so it stays closed. No email content is saved.",
+    "When a ticket is closed, its thread ID and the mailbox address are kept for 7 days, so it stays closed until the customer writes again. No email content is saved.",
     "An investigation's result is saved: the findings, the reply draft, and each quoted sentence with its author, date and link. The full records are not saved. Saved results do not expire and anyone using the app can read them. Disconnecting a tool does not remove them; use Delete this investigation or Delete my data.",
     "The app also keeps daily totals: how many searches, AI runs and questions, and what they cost.",
     "A feedback message you send is saved, without your name or address, so the people who run this app can read it. To limit each person to 3 a day, a daily scrambled code made from the network address is counted.",

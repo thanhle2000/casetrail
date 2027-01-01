@@ -3,7 +3,7 @@ import type { Mail, Ticket, Thread, TicketPage, Unavailable } from "@/lib/ticket
 import { randomUUID } from "node:crypto";
 import { ReadError, accounts, command, post, read } from "./composio";
 import { USER_ID } from "./session";
-import { closedIds, closeTicket, reopenTicket } from "./db";
+import { closedTickets, closeTicket, reopenTicket } from "./db";
 import { EMAIL } from "@/lib/reply";
 import { hold, removeFiles } from "./files";
 
@@ -74,7 +74,7 @@ export async function ticketPage(page?: string): Promise<TicketPage> {
       const latest = kept(messages).findLast((m) => !ours(person(header(m, "from")).email)) ?? first;
       return [{ id, contact: from.name, email: from.email, subject: subject(first), preview: unescape(first.snippet ?? "").slice(0, 300), opened: at(first), latest: at(latest) }];
     });
-    const closed = await closedIds(own).catch((e) => {
+    const closed = await stillClosed(own, tickets).catch((e) => {
       console.error("tickets: closed list failed:", e instanceof Error ? e.message : "unknown");
       return null;
     });
@@ -82,6 +82,16 @@ export async function ticketPage(page?: string): Promise<TicketPage> {
   } catch (e) {
     return failed("list", e);
   }
+}
+
+/** Khách viết thêm sau lúc đóng thì ticket tự mở lại. Chuỗi có thư mới luôn nằm ở trang đầu của Gmail. */
+async function stillClosed(mailbox: string, tickets: Ticket[]) {
+  const latest = new Map(tickets.map((t) => [t.id, Date.parse(t.latest)]));
+  const rows = await closedTickets(mailbox);
+  const again = new Set(rows.filter((r) => (latest.get(r.thread_id) ?? 0) > Date.parse(r.closed_at)).map((r) => r.thread_id));
+  // Xóa dòng không được thì lần đọc sau thử lại; ticket vẫn hiện là đang mở.
+  await Promise.all([...again].map((id) => reopenTicket(mailbox, id).catch(() => console.error("tickets: reopen failed"))));
+  return rows.map((r) => r.thread_id).filter((id) => !again.has(id));
 }
 
 /** Đóng hoặc mở lại một ticket. Địa chỉ hộp thư lấy từ Gmail, không nhận từ trình duyệt. */
