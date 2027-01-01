@@ -6,23 +6,28 @@ import { createPublicKey, verify } from "node:crypto";
 const CERTS = "https://www.googleapis.com/oauth2/v3/certs";
 type Jwk = { kid: string; kty: string; n: string; e: string };
 
-/** Yêu cầu có đúng là do subscription của mình đẩy tới không: chữ ký OIDC của Google, đúng người nhận và tài khoản dịch vụ. */
-export async function fromPubSub(authorization: string | null, audience: string) {
+/** Yêu cầu có đúng là do subscription của mình đẩy tới không: chữ ký OIDC của Google, đúng người nhận và tài khoản dịch vụ.
+ *  Trả về `null` khi đúng, còn không là lý do từ chối (để ghi log, không chứa token). */
+export async function refusal(authorization: string | null, audience: string) {
   const account = process.env.GMAIL_PUSH_SERVICE_ACCOUNT;
   const [head, body, signature] = authorization?.replace(/^Bearer /, "").split(".") ?? [];
-  if (!account || !head || !body || !signature) return false;
+  if (!account) return "no service account configured";
+  if (!head || !body || !signature) return "no signed token";
   try {
     const part = (v: string) => JSON.parse(Buffer.from(v, "base64url").toString("utf8"));
     const { kid, alg } = part(head);
     const claims = part(body);
-    if (alg !== "RS256" || claims.aud !== audience || claims.email !== account || claims.email_verified !== true) return false;
-    if (claims.iss !== "https://accounts.google.com" || !(claims.exp * 1000 > Date.now())) return false;
+    if (alg !== "RS256") return "unexpected algorithm";
+    if (claims.aud !== audience) return "wrong audience";
+    if (claims.email !== account || claims.email_verified !== true) return "wrong service account";
+    if (claims.iss !== "https://accounts.google.com") return "wrong issuer";
+    if (!(claims.exp * 1000 > Date.now())) return "expired token";
     const { keys } = (await (await fetch(CERTS, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) })).json()) as { keys: Jwk[] };
     const key = keys.find((k) => k.kid === kid);
-    if (!key) return false;
-    return verify("RSA-SHA256", Buffer.from(`${head}.${body}`), createPublicKey({ key, format: "jwk" }), Buffer.from(signature, "base64url"));
-  } catch {
-    return false;
+    if (!key) return "unknown signing key";
+    return verify("RSA-SHA256", Buffer.from(`${head}.${body}`), createPublicKey({ key, format: "jwk" }), Buffer.from(signature, "base64url")) ? null : "bad signature";
+  } catch (e) {
+    return `check failed: ${e instanceof Error ? e.name : "unknown"}`;
   }
 }
 
