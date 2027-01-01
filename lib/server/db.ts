@@ -1,5 +1,6 @@
 import "server-only";
 import { USER_ID } from "./session";
+import type { Saved } from "@/lib/investigation";
 
 /* Supabase qua REST bằng khóa bí mật, chỉ ở máy chủ. Mọi lệnh tự lọc theo tài khoản. */
 async function rest(path: string, init: RequestInit = {}) {
@@ -33,6 +34,29 @@ export async function closeTicket(mailbox: string, thread: string) {
 
 export async function reopenTicket(mailbox: string, thread: string) {
   await rest(`closed_tickets?${account()}&mailbox=eq.${encodeURIComponent(mailbox)}&thread_id=eq.${encodeURIComponent(thread)}`, { method: "DELETE" });
+}
+
+const investigation = (ticket: string) => `investigations?${account()}&ticket_id=eq.${encodeURIComponent(ticket)}`;
+
+/** Ghi đè bản lưu cũ của ticket. Trả về thời điểm lưu. */
+export async function saveInvestigation(ticket: string, result: Saved): Promise<string> {
+  const at = new Date().toISOString();
+  await rest("investigations?on_conflict=account_id,ticket_id", {
+    method: "POST",
+    headers: { prefer: "resolution=merge-duplicates" },
+    body: JSON.stringify({ account_id: USER_ID, ticket_id: ticket, status: "done", result, created_at: at }),
+  });
+  return at;
+}
+
+export async function savedInvestigation(ticket: string): Promise<{ at: string; result: Saved } | null> {
+  const res = await rest(`${investigation(ticket)}&status=eq.done&select=result,created_at`);
+  const [row] = (await res.json()) as { result: Saved; created_at: string }[];
+  return row ? { at: row.created_at, result: row.result } : null;
+}
+
+export async function deleteInvestigation(ticket: string) {
+  await rest(investigation(ticket), { method: "DELETE" });
 }
 
 /** Xóa mọi thứ app đã lưu cho tài khoản này. */

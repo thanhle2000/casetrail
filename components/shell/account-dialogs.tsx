@@ -58,7 +58,7 @@ function Privacy({ onClose }: { onClose: () => void }) {
       <ul className="flex list-disc flex-col gap-2 pl-4 marker:text-neutral-400">
         <li>The app only reads your tools. It never sends, edits or deletes anything.</li>
         <li>Composio handles the sign-in and keeps the access. An AI provider that doesn&apos;t store or train on your records reads them.</li>
-        <li>Emails and chats are not saved. For a closed ticket, only its ID and your mailbox address are kept for 7 days.</li>
+        <li>Findings and the sentences they quote are saved until someone deletes them; full emails and chats are not. For a closed ticket, its ID and your mailbox address are kept for 7 days.</li>
         <li>A source stays connected until you disconnect it, or use Delete my data in the account menu.</li>
       </ul>
       <Link href="/privacy" onClick={onClose} className="text-[13px] font-medium text-[#0b68cb] underline underline-offset-4">Read the privacy policy</Link>

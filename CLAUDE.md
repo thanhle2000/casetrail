@@ -30,7 +30,7 @@ Công cụ cho đội Customer Success: chọn một ticket chưa đóng, app t�
 
 - Repo **công khai**: khóa chỉ ở `.env.local` và biến môi trường trên máy chủ. `.env.example` chỉ có tên biến. Dữ liệu demo là hư cấu.
 - App không cần đăng nhập và chỉ có **một tài khoản chung** (chốt 31/12/2026): ai mở link cũng đọc, nối và ngắt được. Giao diện và `/privacy` phải nói rõ điều này, nhất là ở hộp Connect. Chỉ nối tài khoản thử. Mã tài khoản đặt ở máy chủ (`CASETRAIL_USER_ID`), không bao giờ lấy từ dữ liệu trình duyệt gửi lên.
-- Kết quả điều tra lưu ở Supabase, chỉ máy chủ đọc ghi. Mọi bảng bật RLS và không cấp quyền cho `anon`, `authenticated`; mọi truy vấn lọc theo tài khoản và `expires_at`. Chỉ lưu câu được trích dẫn, không lưu cả email, ticket hay cuộc chat.
+- Kết quả điều tra lưu ở Supabase, chỉ máy chủ đọc ghi. Mọi bảng bật RLS và không cấp quyền cho `anon`, `authenticated`; mọi truy vấn lọc theo tài khoản (ticket đã đóng lọc thêm `expires_at`). Kết quả điều tra **không tự hết hạn** (chốt 31/12/2026): chỉ mất khi người dùng xóa. Chỉ lưu câu được trích dẫn, không lưu cả email, ticket hay cuộc chat.
 - Xin quyền ít nhất có thể, luôn có nút ngắt kết nối.
 - Kiểm tra và cắt độ dài đầu vào ở máy chủ.
 - Đang xem bản lưu thay cho dữ liệu trực tiếp thì phải ghi rõ trên màn hình.

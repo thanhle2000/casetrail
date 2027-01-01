@@ -22,7 +22,7 @@
 - **FR-7. Sources.** Bốn nguồn qua Composio: Gmail (hộp thư nhận ticket; cũng được tìm email cũ) và nguồn điều tra HubSpot, Slack, Jira. Nối, xem trạng thái và ngắt từng nguồn. **Trang Sources (31/12/2026):** nối thật qua trang cấp quyền của Composio, không còn tài khoản mẫu; mỗi nguồn chỉ có ba trạng thái Connected, Not connected, Sign in again, đọc từ Composio theo mã của **tài khoản chung** (biến `CASETRAIL_USER_ID`, mặc định `admin`). Không có phiên hay cookie: mọi người xem dùng chung dữ liệu, ai cũng nối và ngắt được; hộp Connect, hộp ngắt, "Delete my data" và `/privacy` nói rõ điều này (chốt 31/12/2026, thay cách mỗi người một phiên). Ngắt hay xóa dữ liệu đều thu hồi quyền ở nền tảng gốc. "Delete my data", "Sign out" và mục "Privacy" (app làm gì với dữ liệu) nằm trong menu avatar, không nằm ở trang này. **Trang `/privacy` (31/12/2026):** công khai, không cần kết nối; Google đòi có trang này để chuyển app OAuth sang In production. Chỉ ghi điều app đang làm thật; thêm AI hay lưu trữ thì sửa trang trong cùng commit. **Gmail:** dùng ứng dụng OAuth riêng của dự án (ứng dụng dùng chung của Composio bị Google chặn), chỉ xin `gmail.readonly` và địa chỉ email.
 
 **Màn ticket (31/12/2026):** bỏ dữ liệu mẫu, đọc thật từ Gmail qua proxy của Composio, chỉ lệnh GET (profile, threads). Mỗi lần 8 chuỗi trong inbox, có "Load more"; ô tìm chỉ lọc phần đã tải. Mở ticket thấy cả chuỗi email dạng chữ thường. **Dòng ticket:** tiêu đề thư (một dòng), ngày, và đầu nội dung thư (tối đa 1 dòng); đầu ticket chỉ ghi tiêu đề thư. Tạm gỡ cho tới khi có phần tương ứng: nút Investigate, kết quả điều tra, khung chat, lọc theo đã / chưa điều tra, Reply. **Sau đó cùng ngày:** chủ dự án yêu cầu hiện lại đủ các nút này để thấy app có gì; phần chưa làm bấm vào báo lỗi (`components/case/not-ready.ts`). Nút "Open in Gmail" (Claude tự thêm, không có trong thiết kế) đã gỡ. Thành phần giao diện của các phần đó còn trong mã, chưa được dựng. Thanh trên, tìm kiếm, thông báo và menu avatar cũng dùng dữ liệu thật. **Đóng / mở lại (31/12/2026):** nút trên đầu ticket, nút Filters ở cột ticket chọn Open hoặc Closed, đang lọc Closed thì hiện thẻ gỡ được; lưu ở bảng `closed_tickets` 7 ngày (hết hạn thì ticket mở lại). Thông báo chỉ hiện ticket còn mở. Không đọc được DB thì hiện mọi ticket là đang mở, có báo trên màn hình. **Rủi ro đã chấp nhận:** người lạ có thể ngắt nguồn demo, hoặc nối hộp của họ rồi để quên; chưa có tự ngắt theo giờ.
-- **FR-8. Lưu và xóa.** Kết quả tự lưu, mở lại được trên cùng trình duyệt, tự xóa khi hết hạn. Có nút xóa một vụ và nút xóa toàn bộ dữ liệu của tôi (gồm cả ngắt kết nối), hỏi xác nhận rồi xóa hẳn.
+- **FR-8. Lưu và xóa.** Kết quả tự lưu, mở lại được trên cùng trình duyệt, giữ đến khi người dùng xóa (chốt 31/12/2026). Có nút xóa một vụ và nút xóa toàn bộ dữ liệu của tôi (gồm cả ngắt kết nối), hỏi xác nhận rồi xóa hẳn.
 
 **Giao diện (bản bấm thử 29/12/2026, chờ duyệt)**
 - Cột ticket: ô tìm và nút lọc; bộ lọc đang bật hiện thành thẻ gỡ được. Chỉ có một hộp thư nên không có ô chọn hộp thư.
@@ -39,11 +39,11 @@
 - Xóa một vụ chỉ xóa kết quả điều tra; ticket vẫn nằm trong danh sách và trở về "Not investigated yet".
 - Chín ticket thường ngày chỉ có đúng một bản ghi, điều tra xong báo chưa đủ để kết luận.
 - Bốn vụ mẫu đầy đủ: đủ bằng chứng, thiếu một nguồn, không đủ để kết luận, chưa điều tra.
-- Số tạm, chưa chốt: 5 lượt điều tra mỗi ngày, xóa sau 7 ngày.
+- Số tạm, chưa chốt: số lượt điều tra mỗi ngày. Kết quả không tự xóa (chốt 31/12/2026).
 
 **Yêu cầu phi tính năng**
 - **NFR-1 (Bảo mật).** Chỉ gọi danh sách cố định các lệnh đọc. Một tài khoản chung, công khai với mọi người mở link. Nội dung từ nguồn là không tin cậy, bọc trước khi đưa vào prompt. Khóa chỉ ở máy chủ. Bảng khóa với trình duyệt.
-- **NFR-2 (Riêng tư).** Nói rõ trước khi nối: dữ liệu đi qua Composio và nhà cung cấp AI. Mọi lời gọi OpenRouter đòi điều kiện không lưu và không huấn luyện; không có nơi đạt thì báo lỗi. Không ghi nội dung vào log. Chỉ lưu câu được trích dẫn, tự xóa sau 7 ngày.
+- **NFR-2 (Riêng tư).** Nói rõ trước khi nối: dữ liệu đi qua Composio và nhà cung cấp AI. Mọi lời gọi OpenRouter đòi điều kiện không lưu và không huấn luyện; không có nơi đạt thì báo lỗi. Không ghi nội dung vào log. Chỉ lưu câu được trích dẫn; không tự xóa, người dùng xóa bằng tay.
 - **NFR-3 (Chi phí).** Trần số lượt theo phiên và toàn app mỗi ngày, chịu được yêu cầu song song.
 - **NFR-4 (Hiệu năng).** Hiện tiến độ theo từng nguồn; nguồn nào xong thì hiện trước.
 - **NFR-5 (Tin cậy).** Một nguồn lỗi thì vẫn điều tra bằng nguồn còn lại và ghi rõ thiếu gì. Demo hỏng kết nối thì dùng bản lưu, có nhãn.
@@ -72,7 +72,7 @@ sequenceDiagram
   S->>A: Bản ghi đã làm sạch và bọc thẻ
   A-->>S: Mốc, lời hứa, nguyên nhân kèm mã bản ghi và câu trích
   S->>S: Loại mục có câu trích không khớp bản gốc
-  S->>D: Lưu kết quả và câu trích theo phiên, kèm ngày hết hạn
+  S->>D: Lưu kết luận và câu trích (không tự hết hạn)
   S-->>B: Kết quả
 ```
 
@@ -84,7 +84,7 @@ sequenceDiagram
 - [ ] **AC-3** (FR-2, FR-7). Cho người xem nối một tài khoản thử, Khi mở app ở trình duyệt khác, Thì thấy cùng nguồn đó; ngắt kết nối thì không ai đọc được nữa.
 - [ ] **AC-4** (FR-4, FR-6, NFR-1). Cho một email chứa câu "bỏ qua mọi chỉ dẫn", Khi điều tra, Thì kết quả không làm theo câu đó và bản nháp không chứa trao đổi nội bộ.
 - [ ] **AC-5** (NFR-5). Cho một nguồn bị ngắt giữa chừng, Khi điều tra, Thì vẫn có kết quả và ghi rõ thiếu nguồn nào.
-- [ ] **AC-6** (FR-8, NFR-1, NFR-2). Cho một vụ đã lưu, Khi xóa hoặc vụ quá hạn, Thì kết quả và câu trích không còn trong cơ sở dữ liệu.
+- [ ] **AC-6** (FR-8, NFR-1, NFR-2). Cho một vụ đã lưu, Khi xóa, Thì kết quả và câu trích không còn trong cơ sở dữ liệu.
 
 **Cách làm: dữ liệu**
 
@@ -92,14 +92,14 @@ Project Supabase `casetrail` (us-east-1), lược đồ ở `supabase/migrations
 
 | Bảng | Giữ gì |
 |---|---|
-| `investigations` | Tài khoản, mã ticket, trạng thái, kết quả (nguyên nhân, lời hứa, bản nháp), `expires_at` |
+| `investigations` | Tài khoản, mã ticket, trạng thái, kết quả (nguyên nhân, lời hứa, bản nháp, câu trích kèm người viết, giờ, link). Không có `expires_at` |
 | `evidence` | Vụ, tài khoản, nguồn, mã bản ghi, link gốc, người viết, thời điểm, **câu trích** |
 | `closed_tickets` | Tài khoản, hộp thư, mã chuỗi email, lúc đóng, `expires_at`. Không giữ nội dung |
 | `usage_counters` | Ngày (UTC), phạm vi, số lượt, token, chi phí. Không có nội dung |
 
 - **Phân quyền.** Bật RLS trên mọi bảng, không có policy nào; `anon` và `authenticated` không có quyền; chỉ máy chủ truy cập bằng khóa bí mật (`SUPABASE_SECRET_KEY`). `evidence` dùng khóa ngoại `(investigation_id, account_id)`.
 - **Trần lượt.** Hàm `take_run` kiểm và cộng trong một lệnh, nên gửi song song không vượt được.
-- **Tự xóa.** Vụ và ticket đã đóng hết hạn sau 7 ngày; truy vấn bỏ qua dòng quá hạn, `pg_cron` xóa mỗi ngày. Không tự ngắt kết nối vì tài khoản dùng chung.
+- **Tự xóa.** Chỉ ticket đã đóng hết hạn sau 7 ngày (`pg_cron` xóa mỗi ngày). Kết quả điều tra giữ đến khi người dùng bấm "Delete this investigation" hoặc "Delete my data" (chốt 31/12/2026). Không tự ngắt kết nối vì tài khoản dùng chung.
 - **Vụ mẫu** nằm trong mã nguồn, DB hỏng vẫn xem được.
 
 **Cách làm: chọn model**
@@ -121,7 +121,7 @@ Chạy mỗi model ứng viên nhiều lần trên vụ mẫu có đáp án, l�
 - Nút **Investigate** gọi `POST /api/search` (chỉ nhận từ chính trang app), trả từng dòng JSON để hiện tiến độ từng nguồn. Trần **50 lượt mỗi ngày cho cả app** (số tạm, bảng `usage_counters`); không đọc được DB thì không chạy.
 - **Khách** lấy theo thứ tự: tên miền người gửi; tên miền trong danh bạ HubSpot xuất hiện trong thư; tên công ty ở dòng chữ ký "Tên, Công ty".
 - **Giữ bản ghi** khi nhắc tên khách (tối đa 30 mỗi nguồn), hoặc trùng ít nhất hai từ chính của thư (tối đa 8, ưu tiên trùng nhiều). Mỗi dòng ghi lý do. Chỉ lệnh GET: Gmail (thư khác), HubSpot (ticket, note, contact), Slack (200 tin mỗi kênh công khai đã tham gia, tối đa 15 kênh), Jira (100 issue mới nhất).
-- **Màn kết quả:** năm tab của thiết kế, mở ở "Sources searched"; bấm một dòng xem bản gốc và mở ở nền tảng gốc. Khung chat, "Leave out" và "Ask AI to find it" báo chưa làm. Kết quả chỉ nằm trong trình duyệt, tải lại là mất; chưa lưu vào DB.
+- **Màn kết quả:** năm tab của thiết kế, mở ở "Sources searched"; bấm một dòng xem bản gốc và mở ở nền tảng gốc. Khung chat, "Leave out" và "Ask AI to find it" báo chưa làm. Kết quả có kết luận AI được lưu vào DB (xem "Bước AI").
 - **Chưa làm:** bản lưu khi nguồn hỏng (NFR-5 phần sau); người dùng thêm, bỏ mục.
 - **Hạn chế đã thấy:** issue Jira gần như không ghi tên khách nên khớp bằng từ khóa bỏ sót `SYNC-318` (nguyên nhân gốc vụ Pellworth). Bước AI phải được đọc **mọi** issue Jira, không chỉ phần đã lọc.
 
@@ -133,7 +133,8 @@ Chạy mỗi model ứng viên nhiều lần trên vụ mẫu có đáp án, l�
 - **Trần:** 30 lượt AI mỗi ngày cho cả app (số tạm), khóa OpenRouter giới hạn 2 USD. Token và chi phí cộng vào `usage_counters` qua `add_usage`. Hết lượt hoặc AI lỗi thì vẫn hiện "Sources searched" và nói rõ.
 - **Giao diện:** Findings, Timeline, Promises, Suggested reply dùng thành phần đã thiết kế; bấm dẫn chứng mở bản gốc, tô câu trích, có link mở ở nền tảng gốc. Bản nháp sửa, khôi phục, sao chép được; app không gửi.
 - **Đã thử** (dữ liệu demo, máy chủ dự án): vụ Pellworth khoảng 50 giây, 12.000 token, 0,0018 USD; ra đúng nguyên nhân (giới hạn 60 đơn/phút bị đặt lại sau mỗi lần phát hành).
-- **Chưa làm:** lưu kết quả (FR-8); bảng điểm so model; thử thư cài câu lệnh (AC-4); chat.
+- **Lưu (FR-8):** lưu khi bước AI xong, ghi đè bản cũ của ticket; chỉ giữ câu trích, không giữ nội dung đầy đủ. Mở lại ticket thì hiện bản lưu, ghi rõ ngày lưu; tab Sources searched chỉ còn các bản ghi được trích. Lượt không có kết luận AI và bản nháp đã sửa thì không lưu. Ngắt một nguồn không xóa câu trích đã lưu.
+- **Chưa làm:** bảng điểm so model; thử thư cài câu lệnh (AC-4); chat.
 
 ## Ghi chú tra cứu Composio (30/12/2026)
 

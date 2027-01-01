@@ -20,16 +20,17 @@ import type { Thread } from "@/lib/tickets";
 export function TicketView({ id, main }: { id: string; main: boolean }) {
   const [thread, setThread] = useState<Thread | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const { closed, saving, setClosed, runs, investigate, forget } = useTickets();
+  const { closed, saving, setClosed, runs, investigate, open, forget } = useTickets();
   const run = runs[id];
   const status = !run ? "new" : run.status;
   const isClosed = !!closed?.includes(id);
   const [chatOpen, setChatOpen] = useState(false);
   useEffect(() => {
     let alive = true;
-    loadThread(id).then((t) => alive && setThread(t), () => alive && setThread({ state: "error" }));
+    // Chờ cả bản lưu để ticket đã điều tra không chớp qua màn "chưa điều tra".
+    Promise.all([loadThread(id), open(id)]).then(([t]) => alive && setThread(t), () => alive && setThread({ state: "error" }));
     return () => { alive = false; };
-  }, [id, attempt]);
+  }, [id, attempt, open]);
   const Title = main ? "h1" : "h2";
 
   if (!thread) return <div role="status" className="m-auto flex items-center gap-2 text-neutral-600"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" />Loading the emails</div>;

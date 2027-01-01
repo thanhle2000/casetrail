@@ -1,11 +1,11 @@
 import "server-only";
 import { SOURCE_IDS, type SourceId } from "@/lib/sample/types";
-import type { FoundRecord, SearchEvent, SourceResult } from "@/lib/investigation";
+import type { FoundRecord, Saved, SearchEvent, SourceResult } from "@/lib/investigation";
 import { accounts, read } from "./composio";
 import { thread } from "./gmail";
 import { USER_ID } from "./session";
 import { analyze } from "./analyze";
-import { addUsage, takeRun } from "./db";
+import { addUsage, saveInvestigation, takeRun } from "./db";
 
 /*
  * Tìm lịch sử liên quan tới một ticket, chỉ bằng lệnh GET cố định. Chưa dùng AI: một bản ghi được giữ khi
@@ -143,7 +143,7 @@ async function gmail(get: Get, t: Terms, id: string, own: FoundRecord[]) {
 }
 
 /** Chạy tìm kiếm, gửi kết quả từng nguồn ngay khi xong. */
-export async function search(id: string, send: (e: SearchEvent) => void) {
+export async function search(id: string, send: (e: SearchEvent) => void, signal: AbortSignal) {
   const ticket = await thread(id);
   if (ticket.state !== "ready" || !ticket.mails.length) return send({ type: "error", reason: "ticket" });
 
@@ -170,7 +170,8 @@ export async function search(id: string, send: (e: SearchEvent) => void) {
   const own: FoundRecord[] = ticket.mails.map((m) => ({ id: `gmail:${m.id}`, source: "gmail", ref: "This ticket", author: m.name, at: m.at, title: ticket.subject, body: clip(m.body), url: `https://mail.google.com/mail/u/0/#all/${id}`, why: "The email you're answering" }));
   const about = customer ? `Mentions of ${title(customer)}` : `Email from ${first.email}`;
   const also = topic.length ? ` or of the words ${topic.slice(0, 5).join(", ")}` : "";
-  send({ type: "start", customer: customer && title(customer), queries: { gmail: customer ? `${about} in other threads` : about, hubspot: `Tickets and notes: ${about.toLowerCase()}${also}`, slack: `Messages in public channels: ${about.toLowerCase()}${also}`, jira: `Issues and comments: ${about.toLowerCase()}${also}` } });
+  const queries = { gmail: customer ? `${about} in other threads` : about, hubspot: `Tickets and notes: ${about.toLowerCase()}${also}`, slack: `Messages in public channels: ${about.toLowerCase()}${also}`, jira: `Issues and comments: ${about.toLowerCase()}${also}` };
+  send({ type: "start", customer: customer && title(customer), queries });
 
   const results = {} as Record<SourceId, SourceResult>;
   let issues: FoundRecord[] = [];
@@ -200,7 +201,19 @@ export async function search(id: string, send: (e: SearchEvent) => void) {
     send({ type: "source", source, result });
   }));
 
-  await conclude(results, own, issues, send);
+  const analysis = await conclude(results, own, issues, send);
+  // Người dùng đã bấm Stop thì không lưu.
+  if (analysis && !signal.aborted) {
+    const sources = Object.fromEntries(SOURCE_IDS.map((s) => [s, { state: results[s].state, checked: results[s].checked, related: results[s].records.length }])) as Saved["sources"];
+    // Chỉ lưu câu được trích: nội dung đầy đủ của bản ghi ở lại nền tảng gốc.
+    const kept = { ...analysis, records: analysis.records.map((r) => ({ ...r, body: r.quote })) };
+    try {
+      send({ type: "saved", at: await saveInvestigation(id, { customer: customer && title(customer), queries, sources, analysis: kept }) });
+    } catch (e) {
+      console.error("search: saving failed:", e instanceof Error ? e.message : "unknown");
+      send({ type: "saved", at: null });
+    }
+  }
   send({ type: "done" });
 }
 
@@ -218,6 +231,7 @@ async function conclude(results: Record<SourceId, SourceResult>, own: FoundRecor
     const extra = issues.filter((r) => cited.has(r.id) && !listed.has(r.id));
     if (extra.length) send({ type: "source", source: "jira", result: { ...results.jira, records: [...results.jira.records, ...extra].sort((a, b) => a.at.localeCompare(b.at)) } });
     send({ type: "analysis", analysis });
+    return analysis;
   } catch (e) {
     const used = (e as { used?: { tokens: number; cost: number } }).used;
     if (used) await addUsage("investigate", used.tokens, used.cost).catch(() => {});

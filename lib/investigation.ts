@@ -31,7 +31,16 @@ export type FoundRecord = {
 };
 
 export type SourceState = "searching" | "done" | "failed" | "off" | "expired";
-export type SourceResult = { state: SourceState; checked: number; records: FoundRecord[] };
+/** `related` chỉ có ở bản đã lưu: số bản ghi liên quan lúc tìm, nhiều hơn số còn giữ. */
+export type SourceResult = { state: SourceState; checked: number; records: FoundRecord[]; related?: number };
+
+/** Bản lưu của một lượt điều tra: kết luận và câu trích, không có nội dung đầy đủ của bản ghi nào. */
+export type Saved = {
+  customer: string | null;
+  queries: Record<SourceId, string>;
+  sources: Record<SourceId, { state: SourceState; checked: number; related: number }>;
+  analysis: Analysis;
+};
 
 export type SearchEvent =
   | { type: "start"; customer: string | null; queries: Record<SourceId, string> }
@@ -39,5 +48,6 @@ export type SearchEvent =
   | { type: "analysing" }
   | { type: "analysis"; analysis: Analysis }
   | { type: "analysis-error"; reason: "limit" | "unavailable" }
+  | { type: "saved"; at: string | null }
   | { type: "error"; reason: "limit" | "ticket" | "unavailable" }
   | { type: "done" };

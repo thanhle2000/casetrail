@@ -20,16 +20,16 @@ export function SearchResults({ run, onRerun }: { run: Run; onRerun: () => void 
   const at = list.findIndex((r) => r.id === picked);
   return (
     <div>
-      <p className="mb-5 rounded-lg bg-[#e8f3ff] px-4 py-3 text-[13px] text-[#0f1d3a]">These records name the customer or share the email&apos;s words, or were cited by the analysis, so some may not be about this problem. Results aren&apos;t saved: reloading the page clears them.</p>
+      <p className="mb-5 rounded-lg bg-[#e8f3ff] px-4 py-3 text-[13px] text-[#0f1d3a]">These records name the customer or share the email&apos;s words, or were cited by the analysis, so some may not be about this problem. {run.reopened ? "Only the records the findings quote are listed here." : run.savedAt ? "The findings and quoted sentences are saved; the rest of each record isn’t." : "This result isn’t saved: reloading the page clears it."}</p>
       <div className="space-y-6">
         {SOURCE_IDS.map((source) => {
-          const { state, checked, records } = run.sources[source];
+          const { state, checked, records, related = records.length } = run.sources[source];
           const open = !folded.includes(source);
           const heading = (
             <>
               <span className="self-center"><SourceIcon source={source} size={15} /></span>
               <h3 className="text-[14px] font-semibold text-[#0f1d3a]">{SOURCES[source].name}</h3>
-              <span className="ml-auto text-[13px] text-neutral-600 tabular-nums">{state === "done" ? `${checked} checked, ${records.length} related` : "Not searched"}</span>
+              <span className="ml-auto text-[13px] text-neutral-600 tabular-nums">{state === "done" ? `${checked} checked, ${related} related` : "Not searched"}</span>
             </>
           );
           const chevron = "size-4 shrink-0 self-center text-neutral-500";

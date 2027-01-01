@@ -7,7 +7,7 @@ import { SOURCES, type Rec } from "@/lib/sample/types";
 import { longDay, time } from "@/lib/sample/format";
 
 /** Bản ghi gốc của dẫn chứng đang chọn, câu được trích tô nền. */
-export function EvidencePanel({ rec, list, usedIn, onSelect }: { rec?: Rec; list: Rec[]; usedIn: string[]; onSelect: (id: string) => void }) {
+export function EvidencePanel({ rec, list, usedIn, onSelect, note }: { rec?: Rec; list: Rec[]; usedIn: string[]; onSelect: (id: string) => void; note?: string }) {
   if (!rec) return <p className="p-5 text-[13px] text-neutral-600">Choose a piece of evidence to read the original.</p>;
   const i = list.findIndex((r) => r.id === rec.id);
   const at = rec.body.indexOf(rec.quote);
@@ -27,6 +27,7 @@ export function EvidencePanel({ rec, list, usedIn, onSelect }: { rec?: Rec; list
         <div className="mt-4 text-[14px] leading-relaxed whitespace-pre-wrap">
           {rec.body.slice(0, at)}<mark className="rounded-[3px] bg-[#cfe7ff] box-decoration-clone px-0.5 text-[#0f1d3a]">{rec.quote}</mark>{rec.body.slice(at + rec.quote.length)}
         </div>
+        {note && <p className="mt-3 text-[13px] text-neutral-600">{note}</p>}
         {rec.internal !== undefined && (
           <p className="mt-5 flex items-center gap-2 text-[13px] text-neutral-700">
             {rec.internal ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

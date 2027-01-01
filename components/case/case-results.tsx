@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { notify } from "@/components/ui/toast";
-import { useTickets, type Run } from "@/components/tickets-store";
+import { clock, shortDate, useTickets, type Run } from "@/components/tickets-store";
 import { SOURCES, SOURCE_IDS, type Case } from "@/lib/sample/types";
 import { EvidenceProvider } from "./cite";
 import { EvidencePanel } from "./evidence-panel";
@@ -47,6 +47,7 @@ export function CaseResults({ id, run, subject, contact, opened, onRerun }: { id
             {tabs.map(([v, l]) => <TabsTrigger key={v} value={v} className="px-1 tabular-nums group-data-[orientation=horizontal]/tabs:after:bottom-0">{l}</TabsTrigger>)}
           </TabsList>
         </div>
+        {run.reopened && run.savedAt && <p className="mt-4 rounded-lg bg-[#edf0f4] px-4 py-3 text-[13px] text-[#0f1d3a]">Saved result from {shortDate(run.savedAt)} at {clock(run.savedAt)}. Only the quoted sentences were kept; open a record in its source to read all of it. <button onClick={onRerun} className="font-medium text-[#0b68cb] underline underline-offset-4">Investigate again</button></p>}
         {c && (
           <>
             <TabsContent value="findings" className="pt-5 text-[14px]">
@@ -67,7 +68,7 @@ export function CaseResults({ id, run, subject, contact, opened, onRerun }: { id
         <DialogContent className="block h-[min(640px,85dvh)] overflow-hidden bg-white p-0 pt-9 text-[14px] sm:max-w-[480px]">
           <DialogTitle className="sr-only">Original record</DialogTitle>
           <DialogDescription className="sr-only">The full text behind this evidence</DialogDescription>
-          <EvidencePanel rec={selected ? map.get(selected) : undefined} list={a?.records ?? []} usedIn={usedIn} onSelect={setPicked} />
+          <EvidencePanel rec={selected ? map.get(selected) : undefined} list={a?.records ?? []} usedIn={usedIn} onSelect={setPicked} note={run.reopened ? "Only the quoted sentence is saved." : undefined} />
         </DialogContent>
       </Dialog>
     </EvidenceProvider>

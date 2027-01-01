@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       };
       try {
         if (!(await takeRun("search", DAILY))) send({ type: "error", reason: "limit" });
-        else await search(id, send);
+        else await search(id, send, request.signal);
       } catch (e) {
         console.error("search: failed:", e instanceof Error ? e.message : "unknown");
         send({ type: "error", reason: "unavailable" });

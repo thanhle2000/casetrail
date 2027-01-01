@@ -65,7 +65,8 @@ export function verify(raw: unknown, records: Map<string, FoundRecord>): Analysi
       id: r.id, source: r.source, ref: r.ref, author: r.author, role: "", at: r.at, url: r.url, body,
       internal: r.source === "slack" || r.source === "jira" ? true : r.source === "gmail" ? false : undefined,
       quote: had && !event ? had.quote : quote,
-      event: event || had?.event || r.title,
+      // Tin nhắn chat không có tiêu đề riêng: dùng câu trích, để bản lưu không giữ cả tin.
+      event: event || had?.event || (r.source === "slack" ? quote : r.title),
       key: key || had?.key,
     });
     return r.id;
@@ -83,7 +84,9 @@ export function verify(raw: unknown, records: Map<string, FoundRecord>): Analysi
   for (const e of list(out.timeline, 14)) {
     const id = cite(e, str(e.event, 240), e.key === true);
     const label = str(e.affected, 24);
-    if (id && label && label !== "null") incidents.push({ at: records.get(str(e.id, 12))!.at, label });
+    const at = records.get(str(e.id, 12))?.at;
+    // Mỗi ngày một nhãn trên hình, hai nhãn cùng ngày sẽ đè lên nhau.
+    if (id && at && label && label !== "null" && !incidents.some((i) => i.at.slice(0, 10) === at.slice(0, 10))) incidents.push({ at, label });
   }
   const cause = claims(out.cause, 5);
   const conflict = obj(out.conflict);

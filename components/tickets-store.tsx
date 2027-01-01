@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { loadTickets, setTicketClosed } from "@/app/(app)/ticket-actions";
+import { loadInvestigation, loadTickets, removeInvestigation, setTicketClosed } from "@/app/(app)/ticket-actions";
 import { notify } from "@/components/ui/toast";
 import type { Ticket, TicketPage } from "@/lib/tickets";
 import type { Analysis, SearchEvent, SourceResult } from "@/lib/investigation";
@@ -9,7 +9,7 @@ import { SOURCE_IDS, type SourceId } from "@/lib/sample/types";
 
 type State = { state: "loading" } | TicketPage;
 /** Một lượt tìm của một ticket. Chỉ nằm trong bộ nhớ trình duyệt, tải lại trang là mất. */
-export type Run = { status: "running" | "done"; customer: string | null; queries: Record<SourceId, string> | null; sources: Record<SourceId, SourceResult>; analysing?: boolean; analysis?: Analysis; analysisError?: "limit" | "unavailable"; draft?: string | null };
+export type Run = { status: "running" | "done"; customer: string | null; queries: Record<SourceId, string> | null; sources: Record<SourceId, SourceResult>; analysing?: boolean; analysis?: Analysis; analysisError?: "limit" | "unavailable"; draft?: string | null; savedAt?: string; /** Đang xem bản đọc lại từ DB */ reopened?: boolean };
 
 /** Giờ ISO thành giờ địa phương dạng `YYYY-MM-DDTHH:mm` mà các thành phần dẫn chứng dùng. */
 const local = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -26,7 +26,9 @@ const blank = (): Run => ({ status: "running", customer: null, queries: null, so
 type Store = {
   runs: Record<string, Run>;
   investigate: (id: string) => void;
-  /** Dừng lượt đang chạy hoặc xóa kết quả của một ticket */
+  /** Đọc bản lưu của ticket, nếu có và chưa nằm trong bộ nhớ */
+  open: (id: string) => Promise<void>;
+  /** Dừng lượt đang chạy, hoặc xóa kết quả của một ticket (cả bản lưu) */
   forget: (id: string) => void;
   /** Bản nháp người dùng đã sửa; `null` là về bản AI đề xuất */
   setDraft: (id: string, draft: string | null) => void;
@@ -91,6 +93,10 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
           else if (e.type === "analysing") patch((r) => ({ ...r, analysing: true }));
           else if (e.type === "analysis") patch((r) => ({ ...r, analysis: localise(e.analysis) }));
           else if (e.type === "analysis-error") patch((r) => ({ ...r, analysisError: e.reason }));
+          else if (e.type === "saved") {
+            if (e.at) patch((r) => ({ ...r, savedAt: e.at! }));
+            else notify.error("The result wasn't saved", "You can read it now, but it will be gone when you reload.");
+          }
           else if (e.type === "done") { ended = true; patch((r) => ({ ...r, status: "done" })); }
           else { ended = true; restore(id); notify.error(REASONS[e.reason][0], REASONS[e.reason][1]); }
         }
@@ -102,13 +108,28 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     if (aborts.current.get(id) === abort) aborts.current.delete(id);
   };
 
-  const forget = (id: string) => {
+  const forget = async (id: string) => {
     const running = aborts.current.get(id);
-    running?.abort();
-    aborts.current.delete(id);
-    if (!running) kept.current.delete(id);
+    if (running) {
+      running.abort();
+      aborts.current.delete(id);
+      return restore(id);
+    }
+    if (!(await removeInvestigation(id).catch(() => false))) return void notify.error("The investigation wasn't deleted", "Try again in a moment.");
+    kept.current.delete(id);
     restore(id);
   };
+
+  const open = useCallback(async (id: string) => {
+    const saved = await loadInvestigation(id).catch(() => null);
+    if (!saved) return;
+    const { customer, queries, sources, analysis } = saved.result;
+    const filled = Object.fromEntries(SOURCE_IDS.map((s) => [s, {
+      ...sources[s],
+      records: analysis.records.filter((r) => r.source === s).map((r) => ({ id: r.id, source: s, ref: r.ref, author: r.author, at: r.at, title: r.event, body: r.quote, url: r.url ?? "", why: "Cited by the analysis. Only the quoted sentence is saved." })),
+    }])) as Run["sources"];
+    setRuns((all) => (all[id] ? all : { ...all, [id]: { status: "done", customer, queries, sources: filled, analysis: localise(analysis), savedAt: saved.at, reopened: true } }));
+  }, []);
 
   const setDraft = (id: string, draft: string | null) => setRuns((all) => (all[id] ? { ...all, [id]: { ...all[id], draft } } : all));
 
@@ -142,6 +163,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       closed: data.state === "ready" ? data.closed : [],
       runs,
       investigate,
+      open,
       forget,
       setDraft,
       saving,
