@@ -28,6 +28,8 @@ export type FoundRecord = {
   url: string;
   /** Vì sao được coi là liên quan */
   why: string;
+  /** Do chính khách hàng viết */
+  theirs?: boolean;
 };
 
 export type SourceState = "searching" | "done" | "failed" | "off" | "expired";
@@ -46,6 +48,9 @@ export type Saved = {
 
 /** Mã bản ghi do máy chủ đặt; dùng để kiểm danh sách bỏ ra mà trình duyệt gửi lên. */
 export const RECORD_ID = /^(gmail|hubspot|slack|jira):[\w.:-]{1,60}$/;
+
+/** Độ lệch giờ trình duyệt gửi lên; ngoài khoảng hợp lệ thì coi là UTC. */
+export const offset = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && Math.abs(v) <= 840 ? v : 0);
 
 export type ChatReply = { ok: true; text: string; records: Rec[] } | { ok: false; reason: "limit" | "none" | "unavailable" };
 

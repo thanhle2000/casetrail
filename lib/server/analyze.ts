@@ -18,6 +18,7 @@ Rules:
 - State only what the records show. Put guesses in "inference". Put what you cannot tell in "unknowns". If the records do not explain the problem, leave "cause" empty and say so in the unknowns.
 - When records disagree, report it in "conflict".
 - "reply" is a draft email to the customer, in plain English, signed with no name. It must not reveal internal discussion, internal ticket or issue keys, staff disagreements, other customers, or anything only guessed. Do not promise a date that no record supports.
+- A promise is something our side said it would do. "made" must quote a record we wrote, never a record from the customer. A customer saying they were told something is not a promise: put it in "unknowns".
 - Write all text in English. Keep it short and plain.
 
 Answer with one JSON object:
@@ -93,6 +94,8 @@ export function verify(raw: unknown, records: Map<string, FoundRecord>): Analysi
   const conflict = obj(out.conflict);
   const sides = claims(conflict?.sides, 2);
   const promises: Commitment[] = list(out.promises, 6).flatMap((p) => {
+    // Lời khách tự kể không phải lời hứa của mình.
+    if (records.get(str(obj(p.made)?.id, 12))?.theirs) return [];
     const made = cite(p.made);
     if (!made || !str(p.what)) return [];
     const proof = cites(p.proof);
@@ -119,16 +122,19 @@ export function verify(raw: unknown, records: Map<string, FoundRecord>): Analysi
 
 export type Used = { tokens: number; cost: number };
 
+/** Đổi sang giờ của người xem để ngày trong câu chữ khớp ngày trên giao diện. `tz` là `getTimezoneOffset()`. */
+export const localTime = (iso: string, tz: number) => { const t = Date.parse(iso); return Number.isNaN(t) ? iso.replace(/["<>]/g, "") : new Date(t - tz * 60_000).toISOString().slice(0, 16); };
+
 /** Bọc bản ghi trong thẻ có mã ngẫu nhiên: chữ bên trong không đoán được mã nên không giả được thẻ đóng. */
-export function fence(records: FoundRecord[]) {
+export function fence(records: FoundRecord[], tz = 0) {
   const tag = `record-${randomBytes(6).toString("hex")}`;
   const ids = new Map<string, FoundRecord>();
   let size = 0;
   const blocks: string[] = [];
   for (const r of records) {
     const id = `r${ids.size + 1}`;
-    const kind = r.ref === "This ticket" ? "the customer's ticket" : r.source;
-    const block = `<${tag} id="${id}" source="${kind}" ref="${r.ref.replace(/["<>]/g, "")}" author="${r.author.replace(/["<>]/g, "")}" at="${r.at}">\n${textOf(r).replaceAll(tag, "")}\n</${tag}>`;
+    const kind = r.ref === "This ticket" ? (r.theirs ? "the customer's ticket" : "our reply in the ticket") : r.theirs ? "email from the customer" : r.source;
+    const block = `<${tag} id="${id}" source="${kind}" ref="${r.ref.replace(/["<>]/g, "")}" author="${r.author.replace(/["<>]/g, "")}" at="${localTime(r.at, tz)}">\n${textOf(r).replaceAll(tag, "")}\n</${tag}>`;
     if (size + block.length > MAX_INPUT) break;
     size += block.length;
     ids.set(id, r);
@@ -170,8 +176,8 @@ export async function callModel(system: string, user: string, maxTokens: number)
 }
 
 /** Bước AI của một lượt điều tra. `records` xếp theo mức ưu tiên: hết chỗ thì bản ghi cuối bị bỏ. */
-export async function analyze(records: FoundRecord[]): Promise<{ analysis: Analysis; used: Used }> {
-  const { tag, ids, blocks } = fence(records);
-  const { raw, used } = await callModel(SYSTEM, `Today is ${new Date().toISOString().slice(0, 10)}. Records are inside <${tag}> tags.\n\n${blocks.join("\n\n")}`, 12_000);
+export async function analyze(records: FoundRecord[], tz = 0): Promise<{ analysis: Analysis; used: Used }> {
+  const { tag, ids, blocks } = fence(records, tz);
+  const { raw, used } = await callModel(SYSTEM, `Today is ${localTime(new Date().toISOString(), tz).slice(0, 10)}. Records are inside <${tag}> tags.\n\n${blocks.join("\n\n")}`, 12_000);
   return { analysis: verify(raw, ids), used };
 }

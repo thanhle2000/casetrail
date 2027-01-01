@@ -85,7 +85,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     if (!text || chats[id]?.busy) return;
     const mode = chats[id]?.finding ? "find" : "ask";
     say(id, { from: "me", text }, { busy: true, finding: false });
-    const reply = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, question: text, mode }) })
+    const reply = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, question: text, mode, tz: new Date().getTimezoneOffset() }) })
       .then((r) => (r.ok ? (r.json() as Promise<ChatReply>) : null), () => null)
       .catch(() => null);
     if (!reply?.ok) return say(id, { from: "ai", text: CHAT_PROBLEM[reply?.reason ?? "unavailable"] }, { busy: false });
@@ -118,7 +118,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     const patch = (f: (r: Run) => Run) => setRuns((all) => (all[id] ? { ...all, [id]: f(all[id]) } : all));
     let ended = false;
     try {
-      const res = await fetch("/api/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, exclude }), signal: abort.signal });
+      const res = await fetch("/api/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, exclude, tz: new Date().getTimezoneOffset() }), signal: abort.signal });
       if (!res.ok || !res.body) throw new Error("search failed");
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       for (let rest = ""; ; ) {

@@ -65,7 +65,7 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
         {main && <Link href="/" className="mb-3 inline-block text-[13px] font-medium text-[#0b68cb] lg:hidden">Back to all cases</Link>}
         <header className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
-            <Title className="text-[18px] leading-snug font-semibold break-words text-[#0f1d3a]">{run?.status === "done" && run.customer ? `${run.customer}: ` : ""}{thread.subject}</Title>
+            <Title className="text-[18px] leading-snug font-semibold break-words text-[#0f1d3a]">{run?.status === "done" && run.customer && !thread.subject.toLowerCase().startsWith(run.customer.toLowerCase()) ? `${run.customer}: ` : ""}{thread.subject}</Title>
             {/* Ticket chưa điều tra đã hiện thư kèm người gửi và giờ, nên không lặp lại ở đây. */}
             {status !== "new" && first && <p className="mt-1 text-[13px] break-words text-neutral-600"><SourceIcon source="gmail" size={13} className="mr-1.5 inline align-[-2px]" />{SOURCES.gmail.name}, from {first.name}, {shortDate(first.at)} at {clock(first.at)}{isClosed && <span className="ml-1.5 rounded-md bg-[#edf0f4] px-1.5 py-0.5 text-[12px] font-medium text-neutral-700">Closed</span>}</p>}
             {status === "new" && isClosed && <span className="mt-1 inline-block rounded-md bg-[#edf0f4] px-1.5 py-0.5 text-[12px] font-medium text-neutral-700">Closed</span>}

@@ -141,7 +141,7 @@ async function gmail(get: Get, t: Terms, id: string, own: FoundRecord[]) {
     if (!m) return [];
     const h = (name: string) => m.payload?.headers?.find((x) => x.name.toLowerCase() === name)?.value ?? "";
     const text = (m.snippet ?? "").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-    return [{ id: `gmail:${m.id}`, source: "gmail", ref: "Email", author: h("from").replace(/<[^>]*>/, "").replace(/"/g, "").trim().slice(0, 120), at: new Date(Number(m.internalDate)).toISOString(), title: h("subject").slice(0, 300), body: clip(text), url: `https://mail.google.com/mail/u/0/#all/${tid}` }];
+    return [{ id: `gmail:${m.id}`, source: "gmail", ref: "Email", author: h("from").replace(/<[^>]*>/, "").replace(/"/g, "").trim().slice(0, 120), at: new Date(Number(m.internalDate)).toISOString(), title: h("subject").slice(0, 300), body: clip(text), url: `https://mail.google.com/mail/u/0/#all/${tid}`, theirs: h("from").toLowerCase().includes(t.sender.toLowerCase()) && !!t.sender }];
   });
   return { checked: list.length + own.length, records: [...related(list, t), ...own].sort((a, b) => a.at.localeCompare(b.at)), all: asFound(list) };
 }
@@ -189,7 +189,7 @@ export async function lookup(question: string): Promise<{ records: FoundRecord[]
 }
 
 /** Chạy tìm kiếm, gửi kết quả từng nguồn ngay khi xong. */
-export async function search(id: string, send: (e: SearchEvent) => void, signal: AbortSignal, exclude: string[] = []) {
+export async function search(id: string, send: (e: SearchEvent) => void, signal: AbortSignal, exclude: string[] = [], tz = 0) {
   const ticket = await thread(id);
   if (ticket.state !== "ready" || !ticket.mails.length) return send({ type: "error", reason: "ticket" });
 
@@ -208,7 +208,7 @@ export async function search(id: string, send: (e: SearchEvent) => void, signal:
   const topic = [...new Set(words(`${ticket.subject} ${ticket.mails.filter((m) => m.email === first.email).map((m) => m.body).join(" ")}`))].filter((w) => !skip.has(w)).slice(0, 25);
   const t: Terms = { customer, topic, sender: first.email };
 
-  const own: FoundRecord[] = ticket.mails.map((m) => ({ id: `gmail:${m.id}`, source: "gmail", ref: "This ticket", author: m.name, at: m.at, title: ticket.subject, body: clip(m.body), url: `https://mail.google.com/mail/u/0/#all/${id}`, why: "The email you're answering" }));
+  const own: FoundRecord[] = ticket.mails.map((m) => ({ id: `gmail:${m.id}`, source: "gmail", ref: "This ticket", author: m.name, at: m.at, title: ticket.subject, body: clip(m.body), url: `https://mail.google.com/mail/u/0/#all/${id}`, why: "The email you're answering", theirs: m.email === first.email }));
   const about = customer ? `Mentions of ${title(customer)}` : `Email from ${first.email}`;
   const also = topic.length ? ` or of the words ${topic.slice(0, 5).join(", ")}` : "";
   const queries = { gmail: customer ? `${about} in other threads` : about, hubspot: `Tickets and notes: ${about.toLowerCase()}${also}`, slack: `Messages in public channels: ${about.toLowerCase()}${also}`, jira: `Issues and comments: ${about.toLowerCase()}${also}` };
@@ -242,7 +242,7 @@ export async function search(id: string, send: (e: SearchEvent) => void, signal:
     send({ type: "source", source, result });
   }));
 
-  const analysis = await conclude(results, own, issues, new Set(exclude), send);
+  const analysis = await conclude(results, own, issues, new Set(exclude), tz, send);
   // Người dùng đã bấm Stop thì không lưu.
   if (analysis && !signal.aborted) {
     const sources = Object.fromEntries(SOURCE_IDS.map((s) => [s, { state: results[s].state, checked: results[s].checked, related: results[s].records.length }])) as Saved["sources"];
@@ -258,14 +258,14 @@ export async function search(id: string, send: (e: SearchEvent) => void, signal:
   send({ type: "done" });
 }
 
-async function conclude(results: Record<SourceId, SourceResult>, own: FoundRecord[], issues: FoundRecord[], out: Set<string>, send: (e: SearchEvent) => void) {
+async function conclude(results: Record<SourceId, SourceResult>, own: FoundRecord[], issues: FoundRecord[], out: Set<string>, tz: number, send: (e: SearchEvent) => void) {
   try {
     if (!(await takeRun("investigate", DAILY_AI))) return send({ type: "analysis-error", reason: "limit" });
     send({ type: "analysing" });
     // Thư của ticket đứng đầu, rồi bản ghi liên quan, rồi các issue còn lại: hết chỗ thì bỏ từ cuối.
     const found = SOURCE_IDS.flatMap((s) => results[s].records);
     const records = [...new Map([...own, ...found, ...issues].map((r) => [r.id, r] as const).reverse()).values()].reverse().filter((r) => !out.has(r.id));
-    const { analysis, used } = await analyze(records);
+    const { analysis, used } = await analyze(records, tz);
     await addUsage("investigate", used.tokens, used.cost).catch(() => {});
     const listed = new Set(results.jira.records.map((r) => r.id));
     const cited = new Set(analysis.records.map((r) => r.id));
