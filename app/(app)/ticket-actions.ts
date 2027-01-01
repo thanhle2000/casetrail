@@ -1,13 +1,26 @@
 "use server";
 
 import { deleteInvestigation, investigatedIds, savedInvestigation } from "@/lib/server/db";
-import { markClosed, thread, ticketPage } from "@/lib/server/gmail";
+import { after } from "next/server";
+import { markClosed, thread, ticketPage, watchInbox } from "@/lib/server/gmail";
 
 const isTicketId = (id: string) => /^[0-9a-f]{10,32}$/i.test(id);
 
 /* Chỉ đọc hộp thư của tài khoản chung; đầu vào được kiểm vì Server Action gọi được bằng POST trực tiếp. */
 export async function loadTickets(page?: string) {
+  if (!page) after(watchInbox);
   return ticketPage(typeof page === "string" ? page.slice(0, 200) : undefined);
+}
+
+/** Đọc lại trang đầu khi có tin báo; không đăng ký theo dõi lại. */
+export async function refreshTickets() {
+  return ticketPage();
+}
+
+/** Khóa công khai để trình duyệt nghe tin báo; `null` là chưa cấu hình. */
+export async function loadRealtime() {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  return url && key ? { url, key } : null;
 }
 
 export async function setTicketClosed(id: string, closed: boolean) {

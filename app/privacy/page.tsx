@@ -15,7 +15,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     "It never edits or deletes anything in those tools. The only thing it sends is an email reply, when someone writes it and presses Send. Because the app has no sign-in, anyone who opens it can send email from the connected mailbox, with attachments, and copy any address. The AI never sends anything.",
   ] },
   { title: "What is kept", body: [
-    "Emails are read when you open them and are not stored by this app.",
+    "Emails are read when you open them and are not stored by this app. Gmail tells the app through Google Cloud Pub/Sub that the inbox changed, so an open page can read it again; that signal carries no email content or address.",
     "Internal notes and their attachments are saved until you use Delete my data. Files attached to an email are held only while it is being sent, then removed. The app counts emails sent each day.",
     "When a ticket is closed, its thread ID and the mailbox address are kept for 7 days, so it stays closed. No email content is saved.",
     "An investigation's result is saved: the findings, the reply draft, and each quoted sentence with its author, date and link. The full records are not saved. Saved results do not expire and anyone using the app can read them. Disconnecting a tool does not remove them; use Delete this investigation or Delete my data.",
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-[680px] px-5 py-10">
       <Link href="/" className="flex items-center gap-2 font-semibold text-[#0f1d3a]"><Logo className="size-6" />{BRAND.name}</Link>
       <h1 className="mt-6 text-[26px] font-semibold text-[#0f1d3a]">Privacy policy</h1>
-      <p className="mt-1 text-[13px] text-neutral-600">Last updated 1 January 2027</p>
+      <p className="mt-1 text-[13px] text-neutral-600">Last updated 2 January 2027</p>
       {SECTIONS.map((s) => (
         <section key={s.title} className="mt-7">
           <h2 className="text-[16px] font-semibold text-[#0f1d3a]">{s.title}</h2>

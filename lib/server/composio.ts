@@ -52,7 +52,13 @@ export async function read<T>(userId: string, accountId: string, url: string): P
   return r.data;
 }
 
-/** Lệnh ghi duy nhất của app: gửi thư người dùng tự viết. Composio tự kéo thân từ `source`. */
+/** Gửi một lệnh JSON tới nền tảng. Chỉ dùng để đăng ký theo dõi hộp thư. */
+export async function command(userId: string, accountId: string, url: string, body: object) {
+  const r = await call<{ status: number }>("/tools/execute/proxy", { method: "POST", body: JSON.stringify({ connected_account_id: accountId, user_id: userId, endpoint: url, method: "POST", body }) });
+  if (r.status >= 400) throw new ReadError(r.status);
+}
+
+/** Gửi thư người dùng tự viết. Composio tự kéo thân từ `source`. */
 export async function post(userId: string, accountId: string, url: string, source: string, contentType: string) {
   const r = await call<{ status: number }>("/tools/execute/proxy", {
     method: "POST",

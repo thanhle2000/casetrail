@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { loadInvestigated, loadInvestigation, loadTickets, removeInvestigation, setTicketClosed } from "@/app/(app)/ticket-actions";
+import { loadInvestigated, loadInvestigation, loadTickets, refreshTickets, removeInvestigation, setTicketClosed } from "@/app/(app)/ticket-actions";
+import { watchMailbox } from "@/components/mailbox-watch";
 import { notify } from "@/components/ui/toast";
 import type { Ticket, TicketPage } from "@/lib/tickets";
 import type { Analysis, ChatReply, SearchEvent, SourceResult } from "@/lib/investigation";
@@ -59,6 +60,8 @@ type Store = {
   saving: string | null;
   setClosed: (id: string, closed: boolean) => void;
   loadingMore: boolean;
+  /** Tăng mỗi khi hộp thư có thay đổi, để chuỗi đang mở đọc lại */
+  version: number;
   reload: () => void;
   loadMore: () => void;
   /** Quên mọi thứ đã đọc, dùng sau khi ngắt hộp thư hoặc xóa dữ liệu */
@@ -186,6 +189,20 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     return { ...all, [id]: { ...run, excluded } };
   });
 
+  const [version, setVersion] = useState(0);
+  // Đọc lại trang đầu và trộn vào danh sách đang có; đọc hỏng thì giữ nguyên.
+  useEffect(() => watchMailbox(async () => {
+    const page = await refreshTickets().catch(() => null);
+    if (page?.state !== "ready") return;
+    setData((d) => {
+      if (d.state !== "ready" || d.mailbox !== page.mailbox) return { ...page, tickets: newestFirst(page.tickets) };
+      // Còn trang sau thì giữ những ticket đã tải thêm; hết trang thì trang đầu là toàn bộ.
+      const older = page.next ? d.tickets : [];
+      return { ...page, next: d.next ?? page.next, tickets: newestFirst([...older, ...page.tickets]) };
+    });
+    setVersion((v) => v + 1);
+  }), []);
+
   const first = useCallback(() => { fetchPage().then((r) => setData(r.state === "ready" ? { ...r, tickets: newestFirst(r.tickets) } : r)); }, []);
   useEffect(first, [first]);
 
@@ -227,6 +244,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       saving,
       setClosed,
       loadingMore,
+      version,
       reload: () => { setData({ state: "loading" }); first(); },
       loadMore,
       clear: () => {

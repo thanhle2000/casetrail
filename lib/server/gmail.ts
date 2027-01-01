@@ -1,7 +1,7 @@
 import "server-only";
 import type { Mail, Ticket, Thread, TicketPage, Unavailable } from "@/lib/tickets";
 import { randomUUID } from "node:crypto";
-import { ReadError, accounts, post, read } from "./composio";
+import { ReadError, accounts, command, post, read } from "./composio";
 import { USER_ID } from "./session";
 import { closedIds, closeTicket, reopenTicket } from "./db";
 import { EMAIL } from "@/lib/reply";
@@ -42,6 +42,18 @@ const failed = (where: string, e: unknown): Unavailable => {
   return { state: e instanceof ReadError && e.status === 401 ? "expired" : "error" };
 };
 
+/** Nhờ Gmail báo qua Pub/Sub khi hộp thư đổi. Hạn 7 ngày nên mỗi lần đọc danh sách lại đăng ký. */
+export async function watchInbox() {
+  const topic = process.env.GMAIL_PUSH_TOPIC;
+  if (!topic) return;
+  try {
+    const box = await mailbox();
+    if (box.state === "ready") await command(USER_ID, box.id, `${API}/watch`, { topicName: topic, labelIds: ["INBOX"], labelFilterBehavior: "include" });
+  } catch (e) {
+    console.error("gmail: watch failed:", e instanceof Error ? e.message : "unknown");
+  }
+}
+
 export async function ticketPage(page?: string): Promise<TicketPage> {
   try {
     const box = await mailbox();
@@ -59,7 +71,8 @@ export async function ticketPage(page?: string): Promise<TicketPage> {
       const from = person(header(first, "from"));
       // Thư công ty tự gửi đi và bản tin không phải ticket.
       if (ours(from.email) || header(first, "list-unsubscribe") || /no-?reply/.test(from.email)) return [];
-      return [{ id, contact: from.name, email: from.email, subject: subject(first), preview: unescape(first.snippet ?? "").slice(0, 300), opened: at(first) }];
+      const latest = kept(messages).findLast((m) => !ours(person(header(m, "from")).email)) ?? first;
+      return [{ id, contact: from.name, email: from.email, subject: subject(first), preview: unescape(first.snippet ?? "").slice(0, 300), opened: at(first), latest: at(latest) }];
     });
     const closed = await closedIds(own).catch((e) => {
       console.error("tickets: closed list failed:", e instanceof Error ? e.message : "unknown");

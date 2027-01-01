@@ -5,12 +5,11 @@ import { AnimateIcon } from "@animate-ui/react/icons";
 import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/highlight";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UserRound } from "@/components/animate-ui/icons/hugeicons/user-round";
-import { Search01 } from "@/components/animate-ui/icons/hugeicons/search-01";
-import { MessageSquareHeart } from "@/components/animate-ui/icons/hugeicons/message-square-heart";
 import { RotateCcw } from "@/components/animate-ui/icons/hugeicons/rotate-ccw";
 import { Delete02Icon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useTickets } from "@/components/tickets-store";
+import { BRAND } from "@/lib/brand";
 import { AccountDialogs, type AccountPanel } from "./account-dialogs";
 import { WipeDialog } from "./wipe-dialog";
 
@@ -21,7 +20,7 @@ const Avatar = ({ size, letter }: { size: number; letter: string }) => (
 );
 
 /** Menu avatar theo ai-office: nằm ở đáy rail, mở sang phải (điện thoại: cuối thanh dưới). */
-export function AccountMenu({ onSearch }: { onSearch: () => void }) {
+export function AccountMenu() {
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<AccountPanel | null>(null);
   const [wipe, setWipe] = useState(false);
@@ -29,12 +28,10 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
   const who = mailbox ?? "No mailbox connected";
   const letter = (mailbox ?? "Admin")[0].toUpperCase();
   const run = (fn: () => void) => () => { setOpen(false); fn(); };
-  const items: { id: string; label: string; icon: React.ElementType; hint?: string; onClick: () => void }[] = [
+  const items: { id: string; label: string; icon: React.ElementType; onClick: () => void }[] = [
     { id: "account", label: "Account", icon: UserRound, onClick: run(() => setPanel("account")) },
     { id: "privacy", label: "Privacy", icon: PrivacyIcon, onClick: run(() => setPanel("privacy")) },
-    { id: "search", label: "Search", icon: Search01, hint: "Ctrl K", onClick: run(onSearch) },
-    { id: "feedback", label: "Help & feedback", icon: MessageSquareHeart, onClick: run(() => setPanel("feedback")) },
-    { id: "intro", label: "Show the intro again", icon: RotateCcw, onClick: run(() => setPanel("intro")) },
+    { id: "intro", label: `How ${BRAND.name} works`, icon: RotateCcw, onClick: run(() => setPanel("intro")) },
   ];
 
   return (
@@ -46,10 +43,7 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
         <PopoverContent side="right" align="end" sideOffset={12} className="w-[284px] gap-0 rounded-2xl bg-white p-0 text-[#202020]">
           <div className="flex items-center gap-3 px-4 pt-4 pb-3">
             <Avatar size={40} letter={letter} />
-            <div className="min-w-0">
-              <p className="truncate text-[14px] font-semibold">Admin</p>
-              <p className="truncate text-[12px] text-neutral-600">{who}</p>
-            </div>
+            <p className="min-w-0 truncate text-[14px] font-semibold">Admin</p>
           </div>
           <div className="border-t border-neutral-100 p-1.5">
             <Highlight mode="parent" hover controlledItems className="rounded-lg bg-hover" transition={{ type: "spring", stiffness: 350, damping: 35 }}>
@@ -60,7 +54,6 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
                       <button onClick={it.onClick} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] outline-hidden focus-visible:bg-hover">
                         <it.icon className="size-4 text-neutral-500" />
                         <span className="flex-1">{it.label}</span>
-                        {it.hint && <kbd className="font-sans text-[11px] text-neutral-500">{it.hint}</kbd>}
                       </button>
                     </AnimateIcon>
                   </HighlightItem>

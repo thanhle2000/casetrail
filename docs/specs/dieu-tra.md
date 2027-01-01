@@ -33,8 +33,8 @@
 **Giao diện (bản bấm thử 29/12/2026, chờ duyệt)**
 - Cột ticket: ô tìm và nút lọc; bộ lọc đang bật hiện thành thẻ gỡ được. Chỉ có một hộp thư nên không có ô chọn hộp thư.
 - Danh sách ticket chưa đóng và vụ đang mở nằm chung một màn; điện thoại hiện từng phần. Mở app là thấy ngay ticket mới nhất. Mỗi dòng chỉ có biểu tượng hộp thư, tên khách, ngày tạo ticket và tiêu đề. Không ghi số ticket ở đầu cột và ô chọn hộp thư. Có nút tải thêm mỗi lần 8 ticket. Ô lọc tìm trên mọi ticket đang mở, kể cả phần chưa tải.
-- Menu avatar theo ai-office ở đáy thanh bên (điện thoại: cuối thanh dưới): Account, Search, Help & feedback, Show the intro again, Delete my data. App không có đăng ký hay đăng nhập nên cũng không có Sign out (chốt 31/12/2026); Delete my data ngắt các tài khoản đã nối và xóa dữ liệu của phiên. Xóa dữ liệu còn có trong hộp Account. Góp ý ở bản bấm thử không được gửi hay lưu, và màn hình nói rõ; làm thật cần chỗ nhận.
-- Góc phải thanh trên có nút Feedback (cùng hộp góp ý trong menu avatar; điện thoại dùng menu) và chuông thông báo. Thông báo hiện ba ticket mới nhất còn mở, bấm vào mở ticket, có chấm khi chưa xem.
+- Menu avatar theo ai-office ở đáy thanh bên (điện thoại: cuối thanh dưới): Account, Privacy, How Casetrail works, Delete my data (01/01/2027: bỏ Search và Help & feedback vì trùng thanh trên, đầu menu chỉ ghi "Admin"). App không có đăng ký hay đăng nhập nên cũng không có Sign out (chốt 31/12/2026); Delete my data ngắt các tài khoản đã nối và xóa dữ liệu của phiên. Xóa dữ liệu còn có trong hộp Account. Góp ý ở bản bấm thử không được gửi hay lưu, và màn hình nói rõ; làm thật cần chỗ nhận.
+- Góc phải thanh trên có nút Feedback (hiện cả trên điện thoại) và chuông thông báo. Thông báo hiện ba ticket mới nhất còn mở, bấm vào mở ticket, có chấm khi chưa xem.
 - Chưa nối hộp thư thì cột ticket hiện Gmail kèm nút Connect để nối ngay tại chỗ, và lối quay về dữ liệu mẫu.
 - Ticket chưa điều tra hiện nội dung email như trong hộp thư (người gửi, nơi nhận, giờ, thư). Đầu vụ có một nút chính (chưa điều tra: Investigate; đã điều tra: Close ticket hoặc Reopen); phần còn lại, gồm "Ask AI" trên màn hẹp, nằm trong menu ba chấm. Làm thật thì đọc thư từ hộp thư khi mở, không lưu lại.
 - Mỗi vụ có năm tab: Findings, Timeline, Promises, Suggested reply (bản nháp do AI đề xuất; sửa rồi sao chép), Sources searched. Bấm vào dẫn chứng thì bản ghi gốc mở thành hộp thoại (mọi cỡ màn hình), câu được trích tô nền.
@@ -170,3 +170,21 @@ Sau lần thử (01/01): lời hứa chỉ được dựng từ bản ghi bên m
 - Nguồn: [toolkits](https://docs.composio.dev/toolkits/managed-auth), [connected accounts](https://docs.composio.dev/docs/auth-configuration/connected-accounts), [executing tools](https://docs.composio.dev/docs/tools-direct/executing-tools), [token custody](https://docs.composio.dev/docs/security/token-custody), [pricing](https://composio.dev/pricing).
 
 **Đã thiết lập (30/12/2026):** dự án Composio Platform có bảy auth config "Composio Managed", mã nằm ở biến `COMPOSIO_AUTH_CONFIG_*`. Quyền đã thu hẹp: Gmail `gmail.readonly` + email, hồ sơ; Outlook `Mail.Read`, `User.Read`, `offline_access`; Slack 9 quyền đọc (app Standard); Zendesk, Jira, Intercom chỉ quyền đọc; HubSpot quyền đọc CRM và `tickets` (HubSpot không tách đọc/ghi). **Chưa nối thử tài khoản nào**, nên chưa biết nhà cung cấp có chấp nhận bộ quyền này và các lệnh đọc có đủ quyền không. Vì không xin quyền gửi, muốn gửi thư thật phải thêm quyền và được duyệt.
+
+## Ticket mới hiện ngay (duyệt 02/01/2027)
+
+Thay câu "Đọc lại khi mở app" ở FR-1: danh sách, chuỗi đang mở và chuông tự đọc lại khi có tin báo, và khi người dùng quay lại tab sau hơn một phút. Chuông hiện ba ticket khách viết gần nhất ("New ticket from …" hoặc "… replied"). Biến môi trường: `GMAIL_PUSH_TOPIC`, `GMAIL_PUSH_SERVICE_ACCOUNT`, `SUPABASE_PUBLISHABLE_KEY`; thiếu thì app chạy như cũ.
+
+**Việc cần:** thư mới hoặc khách trả lời tiếp thì danh sách, ticket đang mở và chuông tự cập nhật, không tải lại trang.
+
+**Đường đi:** Gmail (`users.watch`) → Google Cloud Pub/Sub → `/api/gmail-push` trên Vercel → Supabase Realtime (broadcast) → trình duyệt đọc lại qua đường đang có.
+
+- Tin đẩy xuống trình duyệt chỉ có nghĩa "hộp thư có thay đổi", không mang địa chỉ hay nội dung thư.
+- `/api/gmail-push` chỉ nhận yêu cầu có chữ ký của Google (OIDC), không cần thêm mật khẩu.
+- Đăng ký theo dõi được gia hạn mỗi lần app đọc danh sách (hạn của Gmail là 7 ngày), không cần lịch chạy. Quyền `gmail.readonly` đang có là đủ.
+- Trình duyệt cần khóa công khai (publishable) của Supabase. Bảng vẫn bật RLS, không cấp quyền cho `anon`. Người lạ có khóa này gửi được tin giả, hậu quả chỉ là app đọc lại hộp thư (có giãn cách).
+- Chuông nhớ mục đã xem trong trình duyệt và báo cả khi khách trả lời tiếp.
+- Mất kết nối Realtime thì đọc lại khi người dùng quay lại tab.
+- **Chi phí:** dự kiến nằm trong mức miễn phí của Pub/Sub và Supabase. Dự án Google Cloud đang ở bản dùng thử (còn khoảng 70 ngày); hết hạn mà không nâng cấp thì phần đẩy ngừng.
+- **Cấu hình ở Google Cloud:** bật Pub/Sub API, tạo topic, cho `gmail-api-push@system.gserviceaccount.com` quyền đăng tin, tạo subscription đẩy về bản live.
+- `users.watch` gọi được qua proxy của Composio (đã thử 02/01/2027).

@@ -53,7 +53,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </AnimateIcon>
         <div className="flex items-center gap-2 justify-self-end">
           <AnimateIcon animateOnHover asChild>
-            <Button variant="outline" onClick={() => setFeedback(true)} aria-label="Feedback" className="hidden gap-1.5 bg-white px-2.5 text-[13px] sm:inline-flex">
+            <Button variant="outline" onClick={() => setFeedback(true)} aria-label="Feedback" className="gap-1.5 bg-white px-2.5 text-[13px]">
               <MessageSquareHeart className="size-3.5" /><span className="hidden lg:inline">Feedback</span>
             </Button>
           </AnimateIcon>
@@ -73,7 +73,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               </Link>
             );
           })}
-          <AccountMenu onSearch={() => setSearchOpen(true)} />
+          <AccountMenu />
         </nav>
         <main className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-[#dbe4ee] bg-white">{children}</main>
       </div>
