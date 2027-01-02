@@ -39,6 +39,9 @@ export type SourceState = "searching" | "done" | "failed" | "off" | "expired";
 export type SourceResult = { state: SourceState; checked: number; records: FoundRecord[]; related?: number };
 
 /** Bản lưu của một lượt điều tra: kết luận và câu trích, không có nội dung đầy đủ của bản ghi nào. */
+/** Một câu dẫn chứng đã lưu, kèm ticket của nó. */
+export type Evidence = { ticket: string; rec: string; source: SourceId; ref: string; author: string; at: string; quote: string };
+
 export type Saved = {
   customer: string | null;
   queries: Record<SourceId, string>;

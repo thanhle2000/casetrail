@@ -84,8 +84,8 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
   const chat = <TicketChat id={id} investigated={status === "done"} onInvestigate={status === "new" ? () => { setChatOpen(false); investigate(id); } : undefined} />;
   return (
     <>
-    <div className="min-w-0 flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-[880px] px-4 pt-5 pb-10 sm:px-7">
+    <div className="relative min-w-0 flex-1 overflow-y-auto">
+      <div className={`mx-auto max-w-[880px] px-4 pt-5 pb-10 sm:px-7 ${hidden ? "xl:pr-16" : ""}`}>
         {main && <Link href="/" className="mb-3 inline-block text-[13px] font-medium text-[#0b68cb] lg:hidden">Back to all cases</Link>}
         <header className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
@@ -100,6 +100,8 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
             <Button variant={status === "done" ? "default" : "outline"} className={status === "done" ? "" : "bg-white"} onClick={() => setReplying(true)}>Reply</Button>
             {status === "done" && toggle && <Button variant="outline" className="bg-white" disabled={!!saving} onClick={toggle}>{isClosed ? "Reopen" : "Close ticket"}</Button>}
             <TicketMenu status={status} closed={isClosed} saving={!!saving} onToggle={toggle} onAsk={() => setChatOpen(true)} onRerun={() => investigate(id)} onDelete={() => forget(id)} />
+            {/* Cột trợ lý đang thu gọn: nút mở lại nằm ở góc phải. Không đặt `top` để nó giữ đúng độ cao của hàng nút này. */}
+            {hidden && <Button variant="outline" size="icon" aria-label="Show the assistant" title="Show the assistant" onClick={() => hideChat(false)} className="absolute right-5 hidden bg-white text-[#0077d6] xl:inline-flex"><Sparkles className="size-4" /></Button>}
           </div>
         </header>
         {status === "new" && <div className="mt-5 border-t border-[#e3eaf2] pt-5"><MailList mails={thread.mails} notes={notes} /></div>}
@@ -108,13 +110,11 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
       </div>
     </div>
       <ReplyDialog id={id} open={replying} onClose={() => setReplying(false)} thread={thread} notes={notes} suggestion={run?.status === "done" ? (run.draft ?? run.analysis?.reply) : undefined} check={run?.status === "done" && run.analysis ? (text) => draftIssues(text, run.analysis!.records) : undefined} closed={isClosed} onClosed={toggle} onSent={() => setAttempt((n) => n + 1)} onNote={() => loadNotes(id).then((n) => n && setNotes(n), () => {})} />
-      <aside aria-label="Assistant" className={`hidden shrink-0 border-l border-[#dbe4ee] bg-[#f8fafd] xl:block ${hidden ? "w-12" : "w-[340px]"}`}>
-        {hidden ? (
-          <div className="flex justify-center pt-2.5">
-            <Button variant="ghost" size="icon" aria-label="Show the assistant" title="Show the assistant" onClick={() => hideChat(false)} className="text-[#0077d6]"><Sparkles className="size-4" /></Button>
-          </div>
-        ) : <TicketChat id={id} investigated={status === "done"} onInvestigate={status === "new" ? () => investigate(id) : undefined} onCollapse={() => hideChat(true)} />}
-      </aside>
+      {!hidden && (
+        <aside aria-label="Assistant" className="hidden w-[340px] shrink-0 border-l border-[#dbe4ee] bg-[#f8fafd] xl:block">
+          <TicketChat id={id} investigated={status === "done"} onInvestigate={status === "new" ? () => investigate(id) : undefined} onCollapse={() => hideChat(true)} />
+        </aside>
+      )}
       <Sheet open={chatOpen} onOpenChange={setChatOpen} className="bg-[#f8fafd] text-[14px]">
         <SheetTitle className="sr-only">Assistant</SheetTitle>
         {chat}

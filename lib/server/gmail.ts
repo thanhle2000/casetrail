@@ -54,33 +54,55 @@ export async function watchInbox() {
   }
 }
 
+type Box = Extract<Awaited<ReturnType<typeof mailbox>>, { state: "ready" }>;
+
+/** Các chuỗi khớp câu tìm của Gmail mà đúng là ticket. */
+async function tickets(box: Box, query: string, page?: string) {
+  const own = (await box.get<{ emailAddress: string }>("/profile")).emailAddress.toLowerCase();
+  const domain = own.split("@")[1];
+  const ours = (email: string) => email === own || (!PUBLIC.includes(domain) && email.endsWith(`@${domain}`));
+  const q = new URLSearchParams({ q: query, maxResults: String(PAGE), ...(page ? { pageToken: page } : {}) });
+  const list = await box.get<{ threads?: { id: string }[]; nextPageToken?: string }>(`/threads?${q}`);
+  const fields = ["From", "Subject", "List-Unsubscribe"].map((h) => `metadataHeaders=${h}`).join("&");
+  const threads = await Promise.all((list.threads ?? []).map((t) => box.get<{ id: string; messages: Message[] }>(`/threads/${encodeURIComponent(t.id)}?format=metadata&${fields}`)));
+  const found = threads.flatMap(({ id, messages }): Ticket[] => {
+    const first = kept(messages)[0];
+    if (!first) return [];
+    const from = person(header(first, "from"));
+    // Thư công ty tự gửi đi và bản tin không phải ticket.
+    if (ours(from.email) || header(first, "list-unsubscribe") || /no-?reply/.test(from.email)) return [];
+    const latest = kept(messages).findLast((m) => !ours(person(header(m, "from")).email)) ?? first;
+    return [{ id, contact: from.name, email: from.email, subject: subject(first), preview: unescape(first.snippet ?? "").slice(0, 300), opened: at(first), latest: at(latest) }];
+  });
+  return { own, tickets: found, next: list.nextPageToken ?? null };
+}
+
 export async function ticketPage(page?: string): Promise<TicketPage> {
   try {
     const box = await mailbox();
     if (box.state !== "ready") return box;
-    const own = (await box.get<{ emailAddress: string }>("/profile")).emailAddress.toLowerCase();
-    const domain = own.split("@")[1];
-    const ours = (email: string) => email === own || (!PUBLIC.includes(domain) && email.endsWith(`@${domain}`));
-    const q = new URLSearchParams({ q: QUERY, maxResults: String(PAGE), ...(page ? { pageToken: page } : {}) });
-    const list = await box.get<{ threads?: { id: string }[]; nextPageToken?: string }>(`/threads?${q}`);
-    const fields = ["From", "Subject", "List-Unsubscribe"].map((h) => `metadataHeaders=${h}`).join("&");
-    const threads = await Promise.all((list.threads ?? []).map((t) => box.get<{ id: string; messages: Message[] }>(`/threads/${encodeURIComponent(t.id)}?format=metadata&${fields}`)));
-    const tickets = threads.flatMap(({ id, messages }): Ticket[] => {
-      const first = kept(messages)[0];
-      if (!first) return [];
-      const from = person(header(first, "from"));
-      // Thư công ty tự gửi đi và bản tin không phải ticket.
-      if (ours(from.email) || header(first, "list-unsubscribe") || /no-?reply/.test(from.email)) return [];
-      const latest = kept(messages).findLast((m) => !ours(person(header(m, "from")).email)) ?? first;
-      return [{ id, contact: from.name, email: from.email, subject: subject(first), preview: unescape(first.snippet ?? "").slice(0, 300), opened: at(first), latest: at(latest) }];
-    });
-    const closed = await stillClosed(own, tickets).catch((e) => {
+    const { own, tickets: found, next } = await tickets(box, QUERY, page);
+    const closed = await stillClosed(own, found).catch((e) => {
       console.error("tickets: closed list failed:", e instanceof Error ? e.message : "unknown");
       return null;
     });
-    return { state: "ready", mailbox: own, tickets, next: list.nextPageToken ?? null, closed };
+    return { state: "ready", mailbox: own, tickets: found, next, closed };
   } catch (e) {
     return failed("list", e);
+  }
+}
+
+/** Tìm trong cả nội dung thư bằng ô tìm của Gmail. `null` là không tìm được. Không ghi câu tìm vào log. */
+export async function searchTickets(term: string): Promise<Ticket[] | null> {
+  // Bỏ dấu ngoặc và nháy để câu gõ chỉ là chữ cần tìm, không thành toán tử của Gmail.
+  const words = term.replace(/["(){}\\]/g, " ").trim().slice(0, 100);
+  if (words.length < 2) return [];
+  try {
+    const box = await mailbox();
+    return box.state === "ready" ? (await tickets(box, `${QUERY} "${words}"`)).tickets : null;
+  } catch (e) {
+    failed("search", e);
+    return null;
   }
 }
 

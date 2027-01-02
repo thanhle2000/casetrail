@@ -1,8 +1,8 @@
 "use server";
 
-import { deleteInvestigation, investigatedTickets, savedInvestigation } from "@/lib/server/db";
+import { deleteInvestigation, investigatedTickets, savedEvidence, savedInvestigation } from "@/lib/server/db";
 import { after } from "next/server";
-import { markClosed, thread, ticketPage, watchInbox } from "@/lib/server/gmail";
+import { markClosed, searchTickets, thread, ticketPage, watchInbox } from "@/lib/server/gmail";
 
 const isTicketId = (id: string) => /^[0-9a-f]{10,32}$/i.test(id);
 
@@ -10,6 +10,10 @@ const isTicketId = (id: string) => /^[0-9a-f]{10,32}$/i.test(id);
 export async function loadTickets(page?: string) {
   if (!page) after(watchInbox);
   return ticketPage(typeof page === "string" ? page.slice(0, 200) : undefined);
+}
+
+export async function searchMail(term: string) {
+  return searchTickets(String(term));
 }
 
 /** Đọc lại trang đầu khi có tin báo; không đăng ký theo dõi lại. */
@@ -35,6 +39,11 @@ export async function loadThread(id: string) {
 export async function loadInvestigation(id: string) {
   if (!isTicketId(String(id))) return null;
   return savedInvestigation(String(id)).catch(() => null);
+}
+
+/** `null` là không đọc được. */
+export async function loadEvidence() {
+  return savedEvidence().catch(() => null);
 }
 
 /** `null` là không đọc được. */

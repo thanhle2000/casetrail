@@ -19,13 +19,15 @@ const WHY = {
 
 /** Màn kết quả: năm tab của thiết kế. Chưa có kết luận AI thì chỉ tab "Sources searched" mở được. */
 export function CaseResults({ id, run, subject, contact, opened, onRerun, onFind }: { id: string; run: Run; subject: string; contact: string; opened: string; onRerun: () => void; onFind: () => void }) {
-  const { setDraft, toggleExcluded } = useTickets();
+  const { setDraft, toggleExcluded, focus, setFocus } = useTickets();
   const a = run.analysis;
   const [tab, setTab] = useState(a ? "findings" : "records");
   const [picked, setPicked] = useState<string>();
   const [sheet, setSheet] = useState(false);
   const map = useMemo(() => new Map(a?.records.map((r) => [r.id, r])), [a]);
-  const selected = picked && map.has(picked) ? picked : undefined;
+  // Chọn từ ô tìm kiếm thì mở thẳng dẫn chứng đó.
+  const jump = focus?.ticket === id && map.has(focus.rec) ? focus.rec : undefined;
+  const selected = jump ?? (picked && map.has(picked) ? picked : undefined);
   const select = useCallback((rec: string) => { setPicked(rec); setSheet(true); }, []);
 
   const failed = SOURCE_IDS.filter((s) => run.sources[s].state !== "done");
@@ -66,11 +68,11 @@ export function CaseResults({ id, run, subject, contact, opened, onRerun, onFind
           <SearchResults run={run} onRerun={onRerun} onToggle={(record) => toggleExcluded(id, record)} onFind={onFind} />
         </TabsContent>
       </Tabs>
-      <Dialog open={sheet} onOpenChange={setSheet}>
+      <Dialog open={sheet || !!jump} onOpenChange={(o) => { if (!o && jump) { setPicked(jump); setFocus(null); } setSheet(o); }}>
         <DialogContent className="block h-[min(640px,85dvh)] overflow-hidden bg-white p-0 pt-9 text-[14px] sm:max-w-[480px]">
           <DialogTitle className="sr-only">Original record</DialogTitle>
           <DialogDescription className="sr-only">The full text behind this evidence</DialogDescription>
-          <EvidencePanel rec={selected ? map.get(selected) : undefined} list={a?.records ?? []} usedIn={usedIn} onSelect={setPicked} note={run.reopened ? "Only the quoted sentence is saved." : undefined} />
+          <EvidencePanel rec={selected ? map.get(selected) : undefined} list={a?.records ?? []} usedIn={usedIn} onSelect={(rec) => { setFocus(null); setSheet(true); setPicked(rec); }} note={run.reopened ? "Only the quoted sentence is saved." : undefined} />
         </DialogContent>
       </Dialog>
     </EvidenceProvider>

@@ -24,6 +24,7 @@ const REASONS = {
 
 const blank = (): Run => ({ status: "running", customer: null, queries: null, sources: Object.fromEntries(SOURCE_IDS.map((s) => [s, { state: "searching", checked: 0, records: [] }])) as unknown as Run["sources"] });
 
+export type Focus = { ticket: string; rec: string };
 export type Message = { from: "me" | "ai"; text: string; records?: Rec[]; /** Câu trả lời từ kết luận, cần câu trích đi kèm */ needsQuote?: boolean };
 /** Cuộc chat của một ticket, chỉ nằm trong bộ nhớ trình duyệt. `finding`: câu tiếp theo là lời nhờ tìm thêm. */
 export type Chat = { messages: Message[]; finding?: boolean; busy?: boolean };
@@ -56,6 +57,9 @@ type Store = {
   investigated: string[] | null;
   /** Giờ lưu kết quả của từng ticket đã điều tra */
   investigatedAt: Record<string, string> | null;
+  /** Dẫn chứng cần mở ngay, khi người dùng chọn nó từ ô tìm kiếm */
+  focus: Focus | null;
+  setFocus: (focus: Focus | null) => void;
   /** Mã ticket đã đóng; `null` là chưa đọc được */
   closed: string[] | null;
   /** Mã ticket đang lưu đóng hoặc mở lại */
@@ -82,6 +86,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   const [runs, setRuns] = useState<Record<string, Run>>({});
   const [investigatedAt, setInvestigatedAt] = useState<Record<string, string> | null>(null);
   const investigated = investigatedAt && Object.keys(investigatedAt);
+  const [focus, setFocus] = useState<Focus | null>(null);
   useEffect(() => { loadInvestigated().then(setInvestigatedAt, () => setInvestigatedAt(null)); }, []);
   const [chats, setChats] = useState<Record<string, Chat>>({});
   const say = (id: string, message: Message, change: Partial<Chat>) => setChats((all) => ({ ...all, [id]: { ...all[id], ...change, messages: [...(all[id]?.messages ?? []), message] } }));
@@ -237,6 +242,8 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       runs,
       investigated,
       investigatedAt,
+      focus,
+      setFocus,
       chats,
       ask,
       startFind,

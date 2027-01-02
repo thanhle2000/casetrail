@@ -38,7 +38,7 @@
 - Chưa nối hộp thư thì cột ticket hiện Gmail kèm nút Connect để nối ngay tại chỗ, và lối quay về dữ liệu mẫu.
 - Ticket chưa điều tra hiện nội dung email như trong hộp thư (người gửi, nơi nhận, giờ, thư). Đầu vụ có một nút chính (chưa điều tra: Investigate; đã điều tra: Close ticket hoặc Reopen); phần còn lại, gồm "Ask AI" trên màn hẹp, nằm trong menu ba chấm. Làm thật thì đọc thư từ hộp thư khi mở, không lưu lại.
 - Mỗi vụ có năm tab: Findings, Timeline, Promises, Suggested reply (bản nháp do AI đề xuất; sửa rồi sao chép), Sources searched. Bấm vào dẫn chứng thì bản ghi gốc mở thành hộp thoại (mọi cỡ màn hình), câu được trích tô nền.
-- Khung bên phải là **chat với trợ lý AI** của ticket đang mở (cửa sổ dưới 1280px và điện thoại mở bằng nút "Ask AI", khung trượt ra từ bên phải; từ 1280px khung hiện sẵn, thu gọn được thành dải hẹp có nút mở lại, trình duyệt nhớ lựa chọn). Hỏi được sau khi đã điều tra; câu trả lời kèm dẫn chứng bấm được. Trợ lý chỉ đọc, không gửi thư hay sửa gì. Bản bấm thử trả lời sẵn từ dữ liệu mẫu, không gọi AI. **Cần chốt trước khi làm thật:** trần số câu hỏi và chi phí, có lưu cuộc chat không.
+- Khung bên phải là **chat với trợ lý AI** của ticket đang mở (cửa sổ dưới 1280px và điện thoại mở bằng nút "Ask AI", khung trượt ra từ bên phải; từ 1280px khung hiện sẵn, thu gọn được hẳn, chỉ còn nút AI ở góc phải, ngang với các nút của ticket, để mở lại, trình duyệt nhớ lựa chọn). Hỏi được sau khi đã điều tra; câu trả lời kèm dẫn chứng bấm được. Trợ lý chỉ đọc, không gửi thư hay sửa gì. Bản bấm thử trả lời sẵn từ dữ liệu mẫu, không gọi AI. **Cần chốt trước khi làm thật:** trần số câu hỏi và chi phí, có lưu cuộc chat không.
 - Thiếu bằng chứng thì người dùng nói với trợ lý, không dán link tay: tab Sources searched có nút "Ask AI to find it", mở khung chat và hỏi họ đang tìm gì. Làm thật thì trợ lý được tìm thêm ở các nguồn đã nối, qua danh sách lệnh đọc cố định do máy chủ gọi; thứ tìm được phải cho người dùng xem trước khi tính vào bằng chứng. Bản bấm thử nói rõ là chưa tìm được.
 - Findings có hình bốn làn, mỗi nguồn một làn, mỗi chấm một bản ghi.
 - Bỏ một bằng chứng rồi điều tra lại: kết luận không còn bằng chứng thì bị gỡ và nói rõ.
@@ -182,6 +182,10 @@ Chủ dự án yêu cầu; chốt: nghi ngờ thì **cảnh báo, không chặn 
 - **Giữ nguyên:** model không có công cụ, thẻ mã ngẫu nhiên, câu trích phải có thật, lời hứa chỉ từ bản ghi bên mình, chỉ người dùng bấm Send mới gửi, trần theo ngày.
 - **Thử:** `node scripts/guard-test.mjs` (thêm `--live` để qua model thật).
 - **Giới hạn:** nhận diện bằng mẫu chữ (tiếng Anh và một mẫu tiếng Việt), diễn đạt khéo vẫn lọt. Cảnh báo không thay cho việc đọc lại.
+
+## Tìm trong dẫn chứng đã lưu (02/01/2027)
+
+Ô tìm kiếm (Ctrl K) tìm ticket đang tải theo người gửi, tiêu đề, và tìm thêm trong câu trích của mọi kết quả đã lưu (câu trích, nơi chứa, người viết, tên nguồn). Chọn một dẫn chứng thì mở ticket và mở luôn khung dẫn chứng đó. Từ hai ký tự, sau khi ngừng gõ, máy chủ tìm thêm ticket theo nội dung email bằng ô tìm của Gmail (chỉ lệnh GET, tối đa 8 chuỗi; khớp theo từ trọn vẹn; không ghi câu tìm vào log). Ba nút All, Tickets, Evidence chọn mục hiện; All chia hai mục Tickets và Evidence; chưa gõ gì thì Evidence liệt kê câu mới lưu nhất. Chỉ đọc DB, không gọi nền tảng hay AI.
 
 ## Ticket mới hiện ngay (duyệt 02/01/2027)
 

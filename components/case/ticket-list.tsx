@@ -34,7 +34,7 @@ export function TicketList({ open, id }: { open?: string; id?: string }) {
             <div className="mt-3 flex gap-2">
               <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#d3deea] bg-white px-2.5 focus-within:ring-3">
                 <Search className="size-3.5 text-neutral-500" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Customer or subject" aria-label="Search tickets" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, email or subject" aria-label="Search tickets" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
               </label>
               {closed && <FilterMenu view={view} onChange={setView} progress={progress} onProgress={investigated ? setProgress : undefined} />}
             </div>

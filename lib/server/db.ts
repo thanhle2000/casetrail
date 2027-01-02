@@ -1,7 +1,7 @@
 import "server-only";
 import { USER_ID } from "./session";
 import { removeFiles } from "./files";
-import type { Saved } from "@/lib/investigation";
+import type { Evidence, Saved } from "@/lib/investigation";
 
 /* Supabase qua REST bằng khóa bí mật, chỉ ở máy chủ. Mọi lệnh tự lọc theo tài khoản. */
 async function rest(path: string, init: RequestInit = {}) {
@@ -63,6 +63,13 @@ export async function deleteInvestigation(ticket: string) {
 
 export async function saveFeedback(message: string) {
   await rest("feedback", { method: "POST", body: JSON.stringify({ message }) });
+}
+
+/** Câu được trích của mọi kết quả đã lưu, cho ô tìm kiếm. */
+export async function savedEvidence(): Promise<Evidence[]> {
+  const res = await rest(`investigations?${account()}&status=eq.done&select=ticket_id,result&order=created_at.desc`);
+  return ((await res.json()) as { ticket_id: string; result: Saved }[]).flatMap(({ ticket_id, result }) =>
+    result.analysis.records.filter((r) => r.body).map((r) => ({ ticket: ticket_id, rec: r.id, source: r.source, ref: r.ref, author: r.author, at: r.at, quote: r.body })));
 }
 
 /** Ticket nào đã có kết quả lưu, và lưu lúc nào. */
