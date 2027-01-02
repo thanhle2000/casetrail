@@ -1,6 +1,6 @@
 "use server";
 
-import { deleteInvestigation, investigatedIds, savedInvestigation } from "@/lib/server/db";
+import { deleteInvestigation, investigatedTickets, savedInvestigation } from "@/lib/server/db";
 import { after } from "next/server";
 import { markClosed, thread, ticketPage, watchInbox } from "@/lib/server/gmail";
 
@@ -39,7 +39,7 @@ export async function loadInvestigation(id: string) {
 
 /** `null` là không đọc được. */
 export async function loadInvestigated() {
-  return investigatedIds().catch(() => null);
+  return investigatedTickets().catch(() => null);
 }
 
 export async function removeInvestigation(id: string) {

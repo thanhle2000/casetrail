@@ -185,7 +185,7 @@ Chủ dự án yêu cầu; chốt: nghi ngờ thì **cảnh báo, không chặn 
 
 ## Ticket mới hiện ngay (duyệt 02/01/2027)
 
-Thay câu "Đọc lại khi mở app" ở FR-1: danh sách, chuỗi đang mở và chuông tự đọc lại khi có tin báo, và khi người dùng quay lại tab sau hơn một phút. Chuông hiện ba ticket khách viết gần nhất ("New ticket from …" hoặc "… replied"). Biến môi trường: `GMAIL_PUSH_TOPIC`, `GMAIL_PUSH_SERVICE_ACCOUNT`, `SUPABASE_PUBLISHABLE_KEY`; thiếu thì app chạy như cũ.
+Thay câu "Đọc lại khi mở app" ở FR-1: danh sách, chuỗi đang mở và chuông tự đọc lại khi có tin báo, và khi người dùng quay lại tab sau hơn một phút. Chuông hiện, cho mọi ticket đang mở đã tải, thư mới nhất của khách và kết quả điều tra đã lưu ("Investigation finished"), mới nhất ở trên, danh sách cuộn được; "Clear all" xóa hết khỏi chuông trên trình duyệt đó, mục mới sau đó vẫn hiện ("New ticket from …" hoặc "… replied"). Biến môi trường: `GMAIL_PUSH_TOPIC`, `GMAIL_PUSH_SERVICE_ACCOUNT`, `SUPABASE_PUBLISHABLE_KEY`; thiếu thì app chạy như cũ.
 
 **Việc cần:** thư mới hoặc khách trả lời tiếp thì danh sách, ticket đang mở và chuông tự cập nhật, không tải lại trang.
 

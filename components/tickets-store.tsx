@@ -54,6 +54,8 @@ type Store = {
   more: boolean;
   /** Mã ticket đã có kết quả; `null` là chưa đọc được */
   investigated: string[] | null;
+  /** Giờ lưu kết quả của từng ticket đã điều tra */
+  investigatedAt: Record<string, string> | null;
   /** Mã ticket đã đóng; `null` là chưa đọc được */
   closed: string[] | null;
   /** Mã ticket đang lưu đóng hoặc mở lại */
@@ -78,8 +80,9 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [runs, setRuns] = useState<Record<string, Run>>({});
-  const [investigated, setInvestigated] = useState<string[] | null>(null);
-  useEffect(() => { loadInvestigated().then(setInvestigated, () => setInvestigated(null)); }, []);
+  const [investigatedAt, setInvestigatedAt] = useState<Record<string, string> | null>(null);
+  const investigated = investigatedAt && Object.keys(investigatedAt);
+  useEffect(() => { loadInvestigated().then(setInvestigatedAt, () => setInvestigatedAt(null)); }, []);
   const [chats, setChats] = useState<Record<string, Chat>>({});
   const say = (id: string, message: Message, change: Partial<Chat>) => setChats((all) => ({ ...all, [id]: { ...all[id], ...change, messages: [...(all[id]?.messages ?? []), message] } }));
 
@@ -139,7 +142,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
           else if (e.type === "saved") {
             if (e.at) {
               patch((r) => ({ ...r, savedAt: e.at! }));
-              setInvestigated((v) => (v && !v.includes(id) ? [...v, id] : v));
+              setInvestigatedAt((v) => v && { ...v, [id]: e.at! });
             }
             else notify.error("The result wasn't saved", "You can read it now, but it will be gone when you reload.");
           }
@@ -164,7 +167,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
     if (!(await removeInvestigation(id).catch(() => false))) return void notify.error("The investigation wasn't deleted", "Try again in a moment.");
     kept.current.delete(id);
     setChats(({ [id]: gone, ...rest }) => (void gone, rest));
-    setInvestigated((v) => v?.filter((x) => x !== id) ?? v);
+    setInvestigatedAt((v) => v && Object.fromEntries(Object.entries(v).filter(([x]) => x !== id)));
     restore(id);
   };
 
@@ -233,6 +236,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
       closed: data.state === "ready" ? data.closed : [],
       runs,
       investigated,
+      investigatedAt,
       chats,
       ask,
       startFind,
@@ -253,7 +257,7 @@ export function TicketsProvider({ children }: { children: React.ReactNode }) {
         kept.current.clear();
         setRuns({});
         setChats({});
-        setInvestigated([]);
+        setInvestigatedAt({});
         setData({ state: "off" });
       },
     }}>{children}</Ctx.Provider>

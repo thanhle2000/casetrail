@@ -65,10 +65,10 @@ export async function saveFeedback(message: string) {
   await rest("feedback", { method: "POST", body: JSON.stringify({ message }) });
 }
 
-/** Ticket nào đã có kết quả lưu. */
-export async function investigatedIds(): Promise<string[]> {
-  const res = await rest(`investigations?${account()}&status=eq.done&select=ticket_id`);
-  return ((await res.json()) as { ticket_id: string }[]).map((r) => r.ticket_id);
+/** Ticket nào đã có kết quả lưu, và lưu lúc nào. */
+export async function investigatedTickets(): Promise<Record<string, string>> {
+  const res = await rest(`investigations?${account()}&status=eq.done&select=ticket_id,created_at`);
+  return Object.fromEntries(((await res.json()) as { ticket_id: string; created_at: string }[]).map((r) => [r.ticket_id, r.created_at]));
 }
 
 type NoteRow = { id: string; body: string; files: { path: string; name: string }[]; created_at: string };
