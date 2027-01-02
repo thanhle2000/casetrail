@@ -13,6 +13,8 @@ export type Analysis = {
   replyClaims: Claim[];
   leftOut: string[];
   records: Rec[];
+  /** Bản ghi có chữ giống câu lệnh nhắm vào AI; bản lưu cũ không có */
+  flagged?: string[];
 };
 
 /** Một bản ghi tìm được ở nguồn gốc. Chữ trong đó là dữ liệu không tin cậy, chỉ hiện dạng chữ thường. */

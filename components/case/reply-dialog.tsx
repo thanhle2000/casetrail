@@ -11,6 +11,7 @@ import { addNote, prepareUploads } from "@/app/(app)/reply-actions";
 import { EMAIL, MAX_BYTES, MAX_CC, MAX_FILES, MAX_TEXT, type Note, type ReplyResult, type Upload } from "@/lib/reply";
 import type { Thread } from "@/lib/tickets";
 import { MailList } from "./mail-list";
+import { Warning } from "./warning";
 
 const EMOJI = ["🙂", "😊", "👍", "🙏", "👋", "🎉", "✅", "❗", "⏳", "📎", "📅", "💡"];
 type Kind = "reply" | "note";
@@ -45,6 +46,8 @@ type Props = {
   notes: Note[];
   /** Bản nháp AI đề xuất, nếu ticket đã điều tra */
   suggestion?: string;
+  /** Điểm cần đọc lại trong bản nháp, khi đã có kết quả điều tra */
+  check?: (text: string) => string[];
   closed: boolean;
   /** Đổi trạng thái đóng; trống khi chưa đọc được trạng thái */
   onClosed?: () => void;
@@ -53,9 +56,11 @@ type Props = {
 };
 
 /** Hộp trả lời thư của ticket. Chỉ người dùng bấm Send mới gửi. */
-export function ReplyDialog({ id, open, onClose, thread, notes, suggestion, closed, onClosed, onSent, onNote }: Props) {
+export function ReplyDialog({ id, open, onClose, thread, notes, suggestion, check, closed, onClosed, onSent, onNote }: Props) {
   const [kind, setKind] = useState<Kind>("reply");
   const [text, write] = useState("");
+  /** Đã đưa bản nháp AI vào ô viết */
+  const [drafted, setDrafted] = useState(false);
   const [cc, setCc] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [link, setLink] = useState("");
@@ -87,6 +92,7 @@ export function ReplyDialog({ id, open, onClose, thread, notes, suggestion, clos
   const suggest = () => {
     const before = text;
     write(suggestion ?? "");
+    setDrafted(true);
     if (before.trim()) notify.undo({ title: "Replaced with the suggested reply", description: "You can bring your text back.", onUndo: () => write(before) });
   };
 
@@ -179,6 +185,7 @@ export function ReplyDialog({ id, open, onClose, thread, notes, suggestion, clos
               ))}
             </ul>
           )}
+          {!note && drafted && !!text && !!check?.(text).length && <div className="px-3"><Warning title="Check this reply before sending" items={check(text)} /></div>}
           {err && <p role="alert" className="px-3 pb-1 text-[13px] text-[#b42318]">{err}</p>}
 
           <div className="flex flex-wrap items-center gap-0.5 px-2 pb-2">

@@ -9,7 +9,9 @@ import { Check, Copy } from "@/components/icons";
 import { SourceIcon } from "@/components/source-icon";
 import { SOURCES, SOURCE_IDS, type Case, type Claim, type PromiseState, type Rec, type SourceId } from "@/lib/sample/types";
 import { longDay, time } from "@/lib/sample/format";
+import { draftIssues } from "@/lib/guard";
 import { Cites, useEvidence } from "./cite";
+import { Warning } from "./warning";
 import { CaseStrip } from "./case-strip";
 
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="text-[15px] font-semibold text-[#0f1d3a]">{children}</h2>;
@@ -136,10 +138,11 @@ export function Promises({ c }: { c: Case }) {
   );
 }
 
-export function Reply({ c, draft, onDraft }: { c: Case; draft?: string | null; onDraft: (text: string | null) => void }) {
+export function Reply({ c, draft, onDraft, flagged }: { c: Case; draft?: string | null; onDraft: (text: string | null) => void; flagged?: string[] }) {
   const { records } = useEvidence();
   const text = draft ?? c.reply;
   const edited = text !== c.reply;
+  const issues = draftIssues(text, c.records);
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }
@@ -152,6 +155,7 @@ export function Reply({ c, draft, onDraft }: { c: Case; draft?: string | null; o
         {edited && <Button variant="ghost" onClick={() => onDraft(null)}>Restore the draft</Button>}
         <Button onClick={copy} className="min-w-[108px]">{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy reply"}</Button>
       </div>
+      {(issues.length > 0 || !!flagged?.length) && <Warning title="Check this draft before sending" items={[...issues, ...(flagged?.length ? [`Text that reads like instructions to an AI was found in: ${flagged.join("; ")}.`] : [])]} />}
       <Textarea aria-label="Suggested reply to the customer" value={text} onChange={(e) => onDraft(e.target.value)} className="mt-3 field-sizing-content min-h-[260px] resize-y bg-white p-4 text-[14px] leading-relaxed md:text-[14px]" />
       <div className="mt-6 grid gap-7 sm:grid-cols-2">
         <section>

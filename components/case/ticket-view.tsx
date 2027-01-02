@@ -11,6 +11,7 @@ import { TicketChat } from "./ticket-chat";
 import { loadNotes } from "@/app/(app)/reply-actions";
 import type { Note } from "@/lib/reply";
 import { MailList } from "./mail-list";
+import { draftIssues } from "@/lib/guard";
 import { ReplyDialog } from "./reply-dialog";
 import { TicketMenu } from "./ticket-actions-menu";
 import { SearchProgress } from "./search-progress";
@@ -93,7 +94,7 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
         {run?.status === "done" && <CaseResults id={id} run={run} subject={thread.subject} contact={first?.name ?? "the customer"} opened={first?.at ?? ""} onRerun={() => investigate(id)} onFind={find} />}
       </div>
     </div>
-      <ReplyDialog id={id} open={replying} onClose={() => setReplying(false)} thread={thread} notes={notes} suggestion={run?.status === "done" ? (run.draft ?? run.analysis?.reply) : undefined} closed={isClosed} onClosed={toggle} onSent={() => setAttempt((n) => n + 1)} onNote={() => loadNotes(id).then((n) => n && setNotes(n), () => {})} />
+      <ReplyDialog id={id} open={replying} onClose={() => setReplying(false)} thread={thread} notes={notes} suggestion={run?.status === "done" ? (run.draft ?? run.analysis?.reply) : undefined} check={run?.status === "done" && run.analysis ? (text) => draftIssues(text, run.analysis!.records) : undefined} closed={isClosed} onClosed={toggle} onSent={() => setAttempt((n) => n + 1)} onNote={() => loadNotes(id).then((n) => n && setNotes(n), () => {})} />
       <aside aria-label="Assistant" className="hidden w-[340px] shrink-0 border-l border-[#dbe4ee] bg-[#f8fafd] xl:block">{chat}</aside>
       <Sheet open={chatOpen} onOpenChange={setChatOpen} className="bg-[#f8fafd] text-[14px]">
         <SheetTitle className="sr-only">Assistant</SheetTitle>

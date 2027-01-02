@@ -171,6 +171,18 @@ Sau lần thử (01/01): lời hứa chỉ được dựng từ bản ghi bên m
 
 **Đã thiết lập (30/12/2026):** dự án Composio Platform có bảy auth config "Composio Managed", mã nằm ở biến `COMPOSIO_AUTH_CONFIG_*`. Quyền đã thu hẹp: Gmail `gmail.readonly` + email, hồ sơ; Outlook `Mail.Read`, `User.Read`, `offline_access`; Slack 9 quyền đọc (app Standard); Zendesk, Jira, Intercom chỉ quyền đọc; HubSpot quyền đọc CRM và `tickets` (HubSpot không tách đọc/ghi). **Chưa nối thử tài khoản nào**, nên chưa biết nhà cung cấp có chấp nhận bộ quyền này và các lệnh đọc có đủ quyền không. Vì không xin quyền gửi, muốn gửi thư thật phải thêm quyền và được duyệt.
 
+## Lớp chắn câu lệnh cài (02/01/2027)
+
+Chủ dự án yêu cầu; chốt: nghi ngờ thì **cảnh báo, không chặn hay sửa**; câu ngoài lề thì **từ chối**. Không thêm lượt gọi model nào. Mã ở `lib/guard.ts`.
+
+- **Đầu vào:** bỏ ký tự vô hình và ký tự điều khiển trước khi đưa cho model; người viết và nơi chứa trong thẻ chỉ còn một dòng; tóm tắt kết luận ở khung chat cũng bọc trong thẻ (nó sinh từ dữ liệu không tin cậy).
+- **Khi điều tra:** bản ghi có chữ dáng câu lệnh nhắm vào AI được nêu tên (nguồn, người viết, ngày) ở tab Findings và Suggested reply.
+- **Bản nháp:** cảnh báo khi có đường link, địa chỉ email, mã nội bộ hoặc câu chép từ ghi chú Slack, Jira; ở tab Suggested reply và trong hộp Reply sau khi bấm "Use suggested reply". Kiểm lại theo chữ đang sửa.
+- **Khung chat:** câu dáng câu lệnh bị từ chối ngay, không gọi model; câu ngoài lề hoặc câu trả lời chép lại câu lệnh hệ thống trả "I can only answer questions about this ticket and its records."
+- **Giữ nguyên:** model không có công cụ, thẻ mã ngẫu nhiên, câu trích phải có thật, lời hứa chỉ từ bản ghi bên mình, chỉ người dùng bấm Send mới gửi, trần theo ngày.
+- **Thử:** `node scripts/guard-test.mjs` (thêm `--live` để qua model thật).
+- **Giới hạn:** nhận diện bằng mẫu chữ (tiếng Anh và một mẫu tiếng Việt), diễn đạt khéo vẫn lọt. Cảnh báo không thay cho việc đọc lại.
+
 ## Ticket mới hiện ngay (duyệt 02/01/2027)
 
 Thay câu "Đọc lại khi mở app" ở FR-1: danh sách, chuỗi đang mở và chuông tự đọc lại khi có tin báo, và khi người dùng quay lại tab sau hơn một phút. Chuông hiện ba ticket khách viết gần nhất ("New ticket from …" hoặc "… replied"). Biến môi trường: `GMAIL_PUSH_TOPIC`, `GMAIL_PUSH_SERVICE_ACCOUNT`, `SUPABASE_PUBLISHABLE_KEY`; thiếu thì app chạy như cũ.

@@ -10,6 +10,7 @@ import { EvidenceProvider } from "./cite";
 import { EvidencePanel } from "./evidence-panel";
 import { SearchResults } from "./search-results";
 import { Findings, Promises, Reply, Timeline } from "./tabs-content";
+import { Warning } from "./warning";
 
 const WHY = {
   limit: "Today's AI investigations are used up. The sources were still searched; try again tomorrow.",
@@ -52,11 +53,12 @@ export function CaseResults({ id, run, subject, contact, opened, onRerun, onFind
           <>
             <TabsContent value="findings" className="pt-5 text-[14px]">
               {failed.length > 0 && <p className="mb-5 rounded-lg bg-[#fdf0dc] px-4 py-3 text-[13px] text-[#6b3a00]">{failed.map((x) => SOURCES[x].name).join(", ")} couldn&apos;t be searched, so these findings may be incomplete. <button onClick={() => setTab("records")} className="font-medium underline underline-offset-4">See what was searched</button></p>}
+              {!!a?.flagged?.length && <Warning title="Some records contain text aimed at an AI" items={a.flagged} note="It was treated as data, not followed. Read those records yourself before relying on the findings." />}
               <Findings c={c} records={c.records} failed={failed} />
             </TabsContent>
             <TabsContent value="timeline" className="pt-5 text-[14px]"><Timeline records={c.records} /></TabsContent>
             <TabsContent value="promises" className="pt-5 text-[14px]"><Promises c={c} /></TabsContent>
-            <TabsContent value="reply" className="pt-5 text-[14px]"><Reply c={c} draft={run.draft} onDraft={(text) => setDraft(id, text)} /></TabsContent>
+            <TabsContent value="reply" className="pt-5 text-[14px]"><Reply c={c} draft={run.draft} onDraft={(text) => setDraft(id, text)} flagged={a?.flagged} /></TabsContent>
           </>
         )}
         <TabsContent value="records" className="pt-5 text-[14px]">
