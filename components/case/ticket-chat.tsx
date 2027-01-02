@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Loader2 } from "@/components/icons";
+import { ChevronRight, Loader2 } from "@/components/icons";
 import { Sparkles } from "@/components/animate-ui/icons/hugeicons/sparkles";
 import { SendHorizontal } from "@/components/animate-ui/icons/hugeicons/send-horizontal";
 import { SourceIcon } from "@/components/source-icon";
@@ -15,7 +15,7 @@ import { EvidencePanel } from "./evidence-panel";
 const PROMPTS = ["What went wrong?", "What did we promise?", "What is still unknown?"];
 
 /** Khung trợ lý của một ticket. Chưa điều tra thì chỉ có nút điều tra; điều tra xong thì hỏi được. */
-export function TicketChat({ id, investigated, onInvestigate }: { id: string; investigated: boolean; onInvestigate?: () => void }) {
+export function TicketChat({ id, investigated, onInvestigate, onCollapse }: { id: string; investigated: boolean; onInvestigate?: () => void; onCollapse?: () => void }) {
   const { chats, ask } = useTickets();
   const chat = chats[id];
   const [q, setQ] = useState("");
@@ -35,6 +35,7 @@ export function TicketChat({ id, investigated, onInvestigate }: { id: string; in
       <div className="flex items-center gap-2 border-b border-[#e3eaf2] px-4 py-3">
         <Sparkles className="size-4 text-[#0077d6]" />
         <h2 className="flex-1 text-[14px] font-semibold text-[#0f1d3a]">Ask about this ticket</h2>
+        {onCollapse && <Button type="button" variant="ghost" size="icon-sm" aria-label="Hide the assistant" title="Hide the assistant" onClick={onCollapse} className="-my-1 -mr-1.5 text-neutral-600"><ChevronRight /></Button>}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <p className="text-[13px] leading-relaxed text-neutral-700">{investigated ? "Ask about the findings for this ticket. This chat isn't saved." : "Investigate this ticket first, then ask me about what I found."}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "@/components/icons";
@@ -8,6 +8,7 @@ import { clock, shortDate, useTickets } from "@/components/tickets-store";
 import { notify } from "@/components/ui/toast";
 import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { TicketChat } from "./ticket-chat";
+import { Sparkles } from "@/components/animate-ui/icons/hugeicons/sparkles";
 import { loadNotes } from "@/app/(app)/reply-actions";
 import type { Note } from "@/lib/reply";
 import { MailList } from "./mail-list";
@@ -21,6 +22,16 @@ import { SOURCES } from "@/lib/sample/types";
 import { loadThread } from "@/app/(app)/ticket-actions";
 import type { Thread } from "@/lib/tickets";
 
+/* Cột trợ lý trên màn rộng: thu gọn hay không được nhớ trong trình duyệt, dùng chung cho mọi ticket. */
+const CHAT_KEY = "casetrail.chat";
+const chatListeners = new Set<() => void>();
+const onChatPref = (f: () => void) => { chatListeners.add(f); return () => { chatListeners.delete(f); }; };
+const chatHidden = () => { try { return localStorage.getItem(CHAT_KEY) === "hidden"; } catch { return false; } };
+const hideChat = (hidden: boolean) => {
+  try { localStorage.setItem(CHAT_KEY, hidden ? "hidden" : "shown"); } catch {}
+  chatListeners.forEach((f) => f());
+};
+
 /** Chuỗi email của một ticket. Dựng lại theo `id` (dùng `key`) nên trạng thái đầu luôn là đang tải. */
 export function TicketView({ id, main }: { id: string; main: boolean }) {
   const [thread, setThread] = useState<Thread | null>(null);
@@ -30,6 +41,7 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
   const status = !run ? "new" : run.status;
   const isClosed = !!closed?.includes(id);
   const [chatOpen, setChatOpen] = useState(false);
+  const hidden = useSyncExternalStore(onChatPref, chatHidden, () => false);
   const [replying, setReplying] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   useEffect(() => {
@@ -65,8 +77,9 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
   const first = thread.mails[0];
   const find = () => {
     startFind(id);
-    // Màn hẹp không có cột trợ lý cố định: mở khung trượt.
+    // Màn hẹp không có cột trợ lý cố định: mở khung trượt. Màn rộng thì mở lại cột nếu đang thu gọn.
     if (!window.matchMedia("(min-width: 1280px)").matches) setChatOpen(true);
+    else hideChat(false);
   };
   const chat = <TicketChat id={id} investigated={status === "done"} onInvestigate={status === "new" ? () => { setChatOpen(false); investigate(id); } : undefined} />;
   return (
@@ -95,7 +108,13 @@ export function TicketView({ id, main }: { id: string; main: boolean }) {
       </div>
     </div>
       <ReplyDialog id={id} open={replying} onClose={() => setReplying(false)} thread={thread} notes={notes} suggestion={run?.status === "done" ? (run.draft ?? run.analysis?.reply) : undefined} check={run?.status === "done" && run.analysis ? (text) => draftIssues(text, run.analysis!.records) : undefined} closed={isClosed} onClosed={toggle} onSent={() => setAttempt((n) => n + 1)} onNote={() => loadNotes(id).then((n) => n && setNotes(n), () => {})} />
-      <aside aria-label="Assistant" className="hidden w-[340px] shrink-0 border-l border-[#dbe4ee] bg-[#f8fafd] xl:block">{chat}</aside>
+      <aside aria-label="Assistant" className={`hidden shrink-0 border-l border-[#dbe4ee] bg-[#f8fafd] xl:block ${hidden ? "w-12" : "w-[340px]"}`}>
+        {hidden ? (
+          <div className="flex justify-center pt-2.5">
+            <Button variant="ghost" size="icon" aria-label="Show the assistant" title="Show the assistant" onClick={() => hideChat(false)} className="text-[#0077d6]"><Sparkles className="size-4" /></Button>
+          </div>
+        ) : <TicketChat id={id} investigated={status === "done"} onInvestigate={status === "new" ? () => investigate(id) : undefined} onCollapse={() => hideChat(true)} />}
+      </aside>
       <Sheet open={chatOpen} onOpenChange={setChatOpen} className="bg-[#f8fafd] text-[14px]">
         <SheetTitle className="sr-only">Assistant</SheetTitle>
         {chat}
